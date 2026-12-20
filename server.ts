@@ -496,12 +496,17 @@ function loadSessionsFromDisk(): ProofingSession[] {
 }
 
 function readSessions(): ProofingSession[] {
-  if (!sessionsCache) {
+  if (!sessionsCache || sessionsCache.length === 0) {
     try {
-      sessionsCache = loadSessionsFromDisk();
+      const loaded = loadSessionsFromDisk();
+      if (loaded.length > 0) {
+        sessionsCache = loaded;
+        return loaded;
+      }
+      return loaded;
     } catch (err) {
       console.error('Error reading sessions:', err);
-      sessionsCache = [];
+      return [];
     }
   }
   return sessionsCache;
@@ -601,38 +606,43 @@ app.post('/api/sessions/sync-all', (req, res) => {
 
 // 1. Get all sessions list (for Admin)
 app.get('/api/sessions', (req, res) => {
-  const sessions = readSessions();
-  // Return summarized info for list
-  const summaries = sessions.map(s => {
-    const selectedCount = s.photos.filter(p => p.selected).length;
-    const favoriteCount = s.photos.filter(p => p.favorite).length;
-    const notesCount = s.photos.filter(p => p.clientNote && p.clientNote.trim().length > 0).length;
-    return {
-      id: s.id,
-      title: s.title,
-      clientName: s.clientName,
-      clientEmail: s.clientEmail,
-      clientPhone: s.clientPhone,
-      adminPhone: s.adminPhone || '089504693849',
-      folderId: s.folderId,
-      gasUrl: s.gasUrl,
-      targetQuota: s.targetQuota,
-      maxQuota: s.maxQuota,
-      status: s.status,
-      watermarkEnabled: Boolean(s.watermarkEnabled),
-      watermarkText: s.watermarkText || 'noetic.visual',
-      watermarkStyle: s.watermarkStyle || 'diagonal-tiled',
-      watermarkOpacity: s.watermarkOpacity ?? 35,
-      createdAt: s.createdAt,
-      updatedAt: s.updatedAt,
-      submittedAt: s.submittedAt,
-      totalPhotos: s.photos.length,
-      selectedCount,
-      favoriteCount,
-      notesCount
-    };
-  });
-  res.json({ success: true, sessions: summaries });
+  try {
+    const sessions = readSessions();
+    const summaries = sessions.map(s => {
+      const photos = Array.isArray(s.photos) ? s.photos : [];
+      const selectedCount = photos.filter(p => p.selected).length;
+      const favoriteCount = photos.filter(p => p.favorite).length;
+      const notesCount = photos.filter(p => p.clientNote && p.clientNote.trim().length > 0).length;
+      return {
+        id: s.id,
+        title: s.title,
+        clientName: s.clientName,
+        clientEmail: s.clientEmail,
+        clientPhone: s.clientPhone,
+        adminPhone: s.adminPhone || '089504693849',
+        folderId: s.folderId,
+        gasUrl: s.gasUrl,
+        targetQuota: s.targetQuota,
+        maxQuota: s.maxQuota,
+        status: s.status,
+        watermarkEnabled: Boolean(s.watermarkEnabled),
+        watermarkText: s.watermarkText || 'noetic.visual',
+        watermarkStyle: s.watermarkStyle || 'diagonal-tiled',
+        watermarkOpacity: s.watermarkOpacity ?? 35,
+        createdAt: s.createdAt,
+        updatedAt: s.updatedAt,
+        submittedAt: s.submittedAt,
+        totalPhotos: photos.length,
+        selectedCount,
+        favoriteCount,
+        notesCount
+      };
+    });
+    res.json({ success: true, sessions: summaries });
+  } catch (err: any) {
+    console.error('Error listing sessions:', err);
+    res.status(500).json({ success: false, message: err?.message || 'Gagal membaca data sesi' });
+  }
 });
 
 // 2. Get single session details (for Admin or Client)

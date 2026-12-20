@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { 
   fetchSessions, 
+  fetchSessionsDetailed,
   fetchSession, 
   fetchSessionDetailed,
   saveSessionConfig, 
@@ -322,66 +323,97 @@ export default function App() {
       console.warn('IndexedDB initial read notice:', e);
     }
 
+    let loadedAnySession = false;
     try {
-      const serverSummaries = await fetchSessions();
+      let listResult = await fetchSessionsDetailed();
+      if (!listResult.ok) {
+        await new Promise(resolve => setTimeout(resolve, 800));
+        listResult = await fetchSessionsDetailed();
+      }
+      const serverSummaries = listResult.sessions;
       const serverSessionIds = new Set(serverSummaries.map(s => s.id));
 
       const localHasUnsyncedSessions = localSessions.some(s => !deletedIds.has(s.id) && !serverSessionIds.has(s.id));
       const serverHasOnlyDemo = serverSummaries.length <= 1 && serverSummaries[0]?.id === 'session-demo-wedding';
       const localHasCustomSessions = localSessions.some(s => s.id !== 'session-demo-wedding' && !deletedIds.has(s.id));
 
-      if (localHasUnsyncedSessions || (serverHasOnlyDemo && localHasCustomSessions)) {
+      let effectiveSummaries = serverSummaries;
+      if (listResult.ok && (localHasUnsyncedSessions || (serverHasOnlyDemo && localHasCustomSessions))) {
         const cleanSessionsToRestore = localSessions.filter(s => !deletedIds.has(s.id));
         if (cleanSessionsToRestore.length > 0) {
           await syncSessionsBackup(cleanSessionsToRestore);
         }
-        const rehydratedSummaries = await fetchSessions();
-        setSessions(rehydratedSummaries);
-      } else if (serverSummaries.length > 0) {
+        const rehydrated = await fetchSessionsDetailed();
+        if (rehydrated.ok) {
+          effectiveSummaries = rehydrated.sessions;
+        }
+      }
+
+      if (effectiveSummaries.length > 0) {
         const combinedSummariesMap = new Map<string, SessionSummary>();
         convertToSummaries(localSessions).forEach(s => {
           if (!deletedIds.has(s.id)) combinedSummariesMap.set(s.id, s);
         });
-        serverSummaries.forEach(s => {
-          if (!deletedIds.has(s.id)) combinedSummariesMap.set(s.id, s);
+        effectiveSummaries.forEach(s => {
+          combinedSummariesMap.set(s.id, s);
         });
         setSessions(Array.from(combinedSummariesMap.values()));
+      } else if (localSessions.length > 0) {
+        setSessions(convertToSummaries(localSessions));
       }
 
       const lastActiveId = initialSessionId || getActiveSessionId();
-      let activeToLoad = lastActiveId;
+      const candidateIds: string[] = [];
+      if (lastActiveId) candidateIds.push(lastActiveId);
+      const customLocal = localSessions.find(s => s.id !== 'session-demo-wedding' && !deletedIds.has(s.id));
+      if (customLocal && !candidateIds.includes(customLocal.id)) candidateIds.push(customLocal.id);
+      effectiveSummaries.forEach(s => {
+        if (!candidateIds.includes(s.id)) candidateIds.push(s.id);
+      });
+      localSessions.forEach(s => {
+        if (!deletedIds.has(s.id) && !candidateIds.includes(s.id)) candidateIds.push(s.id);
+      });
 
-      if (!activeToLoad) {
-        const customSession = localSessions.find(s => s.id !== 'session-demo-wedding' && !deletedIds.has(s.id));
-        activeToLoad = customSession ? customSession.id : (serverSummaries[0]?.id ?? '');
-      }
-
-      if (activeToLoad) {
-        const result = await fetchSessionDetailed(activeToLoad, false);
-        if (result.session && !deletedIds.has(result.session.id)) {
+      for (const candidateId of candidateIds) {
+        const result = await fetchSessionDetailed(candidateId, false);
+        if (result.session) {
           setCurrentSession(result.session);
           setActiveSessionId(result.session.id);
-          upsertStoredSession(result.session);
-        } else {
-          const localFallback = localSessions.find(s => s.id === activeToLoad);
-          if (localFallback) {
-            setCurrentSession(localFallback);
-            setActiveSessionId(localFallback.id);
-            if (result.notFound) {
-              await syncSessionsBackup([localFallback]);
-            }
-          } else if (result.notFound && serverSummaries.length > 0) {
-            const firstAvailable = await fetchSessionDetailed(serverSummaries[0].id, false);
-            if (firstAvailable.session) {
-              setCurrentSession(firstAvailable.session);
-              setActiveSessionId(firstAvailable.session.id);
-              upsertStoredSession(firstAvailable.session);
-            }
+          upsertStoredSession(result.session, true);
+          loadedAnySession = true;
+          break;
+        }
+        const localFallback = localSessions.find(s => s.id === candidateId);
+        if (localFallback) {
+          setCurrentSession(localFallback);
+          setActiveSessionId(localFallback.id);
+          loadedAnySession = true;
+          if (result.notFound && listResult.ok) {
+            await syncSessionsBackup([localFallback]);
           }
+          break;
         }
       }
-    } catch (err) {
+
+      if (!loadedAnySession && localSessions.length > 0) {
+        const fallbackLocal = localSessions[0];
+        setCurrentSession(fallbackLocal);
+        setActiveSessionId(fallbackLocal.id);
+        loadedAnySession = true;
+      }
+
+      if (!loadedAnySession && !listResult.ok) {
+        setSessionLoadError('network');
+        setSessionLoadErrorMsg(
+          listResult.errorMessage || 'Tidak dapat memuat daftar sesi galeri dari server.'
+        );
+      }
+    } catch (err: any) {
       console.warn('Network sync notice (using local storage):', err);
+      if (!loadedAnySession && localSessions.length === 0) {
+        setSessionLoadError('network');
+        setSessionLoadErrorMsg(err?.message || 'Terjadi gangguan jaringan saat memuat galeri.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -770,16 +802,20 @@ export default function App() {
       await deleteSession(sessionId);
       const all = await fetchSessions();
       setSessions(all);
-      if (currentSession?.id === sessionId && all.length > 0) {
-        const nextSession = await fetchSession(all[0].id, viewMode === 'client');
-        setCurrentSession(nextSession);
-        if (nextSession) {
-          setActiveSessionId(nextSession.id);
-          upsertStoredSession(nextSession);
+      if (currentSession?.id === sessionId) {
+        if (all.length > 0) {
+          const nextSession = await fetchSession(all[0].id, viewMode === 'client');
+          setCurrentSession(nextSession);
+          if (nextSession) {
+            setActiveSessionId(nextSession.id);
+            upsertStoredSession(nextSession);
+          }
+          const url = new URL(window.location.href);
+          url.searchParams.set('session', all[0].id);
+          window.history.replaceState({}, '', url.toString());
+        } else {
+          setCurrentSession(null);
         }
-        const url = new URL(window.location.href);
-        url.searchParams.set('session', all[0].id);
-        window.history.replaceState({}, '', url.toString());
       }
       showToast('Sesi klien berhasil dihapus');
     } catch (err: any) {
@@ -883,8 +919,9 @@ export default function App() {
     );
   }
 
-  // Dedicated isolated error screen in client mode (NEVER shows another client's photos!)
-  if (!currentSession && sessionLoadError) {
+  // Dedicated recovery / empty screen whenever no session is loaded (NEVER falls into "Tidak Ada Foto yang Cocok")
+  if (!currentSession) {
+    const isClient = initialMode === 'client';
     return (
       <div className="min-h-screen bg-[#08080A] flex flex-col items-center justify-center text-white px-4 py-10">
         <div className="max-w-md w-full bg-[#111114] border border-white/[0.08] rounded-xl p-6 sm:p-8 text-center space-y-4">
@@ -896,10 +933,15 @@ export default function App() {
             <h1 className="text-lg font-serif font-bold text-white">
               {sessionLoadError === 'network'
                 ? 'Koneksi ke Galeri Terputus'
-                : 'Tautan Galeri Tidak Ditemukan'}
+                : isClient
+                  ? 'Tautan Galeri Tidak Ditemukan'
+                  : 'Belum Ada Sesi Klien Aktif'}
             </h1>
             <p className="text-xs text-neutral-400 leading-relaxed">
-              {sessionLoadErrorMsg || 'Galeri foto untuk tautan ini belum tersedia atau tidak dapat diakses saat ini.'}
+              {sessionLoadErrorMsg ||
+                (isClient
+                  ? 'Galeri foto untuk tautan ini belum tersedia atau tidak dapat diakses saat ini.'
+                  : 'Buat sesi klien baru atau muat ulang untuk menampilkan koleksi galeri Anda.')}
             </p>
           </div>
           {initialSessionId && (
@@ -907,17 +949,38 @@ export default function App() {
               ID Sesi: {initialSessionId}
             </p>
           )}
-          <div className="pt-1">
+          <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-2.5">
             <button
               type="button"
               onClick={() => loadInitialData()}
-              className="px-5 py-2.5 rounded-lg bg-[#C5A059] hover:bg-[#D4AF37] text-[#08080A] font-semibold text-xs inline-flex items-center gap-2 transition-studio"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-[#C5A059] hover:bg-[#D4AF37] text-[#08080A] font-semibold text-xs inline-flex items-center justify-center gap-2 transition-studio"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Coba Muat Ulang</span>
             </button>
+            {!isClient && (
+              <button
+                type="button"
+                onClick={() => setIsCreateClientOpen(true)}
+                className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-[#08080A] hover:bg-[#18181D] text-neutral-200 border border-white/[0.1] font-medium text-xs inline-flex items-center justify-center gap-2 transition-studio"
+              >
+                <Plus className="w-3.5 h-3.5 text-[#C5A059]" />
+                <span>Buat Sesi Baru</span>
+              </button>
+            )}
           </div>
         </div>
+        {!isClient && (
+          <CreateClientModal
+            isOpen={isCreateClientOpen}
+            onClose={() => setIsCreateClientOpen(false)}
+            onCreateSession={async (newData) => {
+              setSessionLoadError(null);
+              setSessionLoadErrorMsg('');
+              await handleCreateClient(newData);
+            }}
+          />
+        )}
       </div>
     );
   }

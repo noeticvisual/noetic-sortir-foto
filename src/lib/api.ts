@@ -17,19 +17,51 @@ async function parseJsonSafe(res: Response): Promise<any> {
   }
 }
 
-export async function fetchSessions(): Promise<SessionSummary[]> {
+export interface FetchSessionsListResult {
+  sessions: SessionSummary[];
+  ok: boolean;
+  errorMessage?: string;
+}
+
+export async function fetchSessionsDetailed(): Promise<FetchSessionsListResult> {
   try {
     const res = await fetch('/api/sessions', {
       cache: 'no-store',
       headers: { 'Cache-Control': 'no-cache' }
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      return {
+        sessions: [],
+        ok: false,
+        errorMessage: `Server merespons status ${res.status}.`
+      };
+    }
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return {
+        sessions: [],
+        ok: false,
+        errorMessage: 'Respon server bukan JSON yang valid. Pastikan server API aktif.'
+      };
+    }
     const data = await parseJsonSafe(res);
-    return Array.isArray(data.sessions) ? data.sessions : [];
-  } catch (err) {
+    return {
+      sessions: Array.isArray(data.sessions) ? data.sessions : [],
+      ok: Boolean(data.success !== false)
+    };
+  } catch (err: any) {
     console.error('Failed to fetch sessions:', err);
-    return [];
+    return {
+      sessions: [],
+      ok: false,
+      errorMessage: err?.message || 'Tidak dapat terhubung ke server studio.'
+    };
   }
+}
+
+export async function fetchSessions(): Promise<SessionSummary[]> {
+  const result = await fetchSessionsDetailed();
+  return result.sessions;
 }
 
 export async function syncSessionsBackup(sessions: ProofingSession[]): Promise<boolean> {
