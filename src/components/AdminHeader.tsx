@@ -9,8 +9,7 @@ import {
   ChevronDown,
   Users,
   Shield,
-  ShieldCheck,
-  LogOut
+  ShieldCheck
 } from 'lucide-react';
 import { ProofingSession, SessionSummary } from '../types';
 
@@ -27,8 +26,6 @@ interface AdminHeaderProps {
   onOpenClientShare: () => void;
   onSwitchToClient: () => void;
   onRefreshSync: () => void;
-  onSignOut?: () => void;
-  adminEmail?: string | null;
   isSyncing?: boolean;
   lastSyncTime?: Date | null;
 }
@@ -46,8 +43,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   onOpenClientShare,
   onSwitchToClient,
   onRefreshSync,
-  onSignOut,
-  adminEmail,
   isSyncing = false,
   lastSyncTime
 }) => {
@@ -70,7 +65,7 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           <div className="flex items-center gap-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#C5A059]" />
             <span className="text-neutral-400 font-mono tabular-nums text-[10px]">
-              {isSyncing ? 'Menyinkronkan...' : 'Cloud Aktif'}
+              {isSyncing ? 'Menyinkronkan...' : 'Tersinkron'}
               {lastSyncTime && (
                 <span className="text-neutral-500 ml-1 hidden sm:inline">
                   ({lastSyncTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})
@@ -86,17 +81,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           >
             <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
           </button>
-
-          {onSignOut && (
-            <button
-              onClick={onSignOut}
-              title={adminEmail ? `Keluar (${adminEmail})` : 'Keluar Admin'}
-              className="inline-flex items-center gap-1 pl-2 ml-1 border-l border-white/[0.08] text-[10px] text-neutral-400 hover:text-white transition-studio"
-            >
-              <LogOut className="w-3 h-3" />
-              <span className="hidden sm:inline">Keluar</span>
-            </button>
-          )}
         </div>
       </div>
 
