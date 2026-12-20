@@ -1,0 +1,308 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global safety net (default deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'koncoarek1212@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function parentSession(sessionId) {
+      return get(/databases/$(database)/documents/sessions/$(sessionId));
+    }
+
+    function parentSessionExists(sessionId) {
+      return exists(/databases/$(database)/documents/sessions/$(sessionId));
+    }
+
+    function parentSessionExistsAfter(sessionId) {
+      return existsAfter(/databases/$(database)/documents/sessions/$(sessionId));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidSessionStatus(status) {
+      return status is string && status in ['active', 'submitted', 'locked'];
+    }
+
+    function isValidWatermarkStyle(style) {
+      return style is string && style in [
+        'diagonal-tiled',
+        'editorial-center',
+        'diagonal-single',
+        'corner-signature'
+      ];
+    }
+
+    function isValidOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] == null || data[field] is timestamp;
+    }
+
+    function isValidOptionalNumber(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null || (
+        data[field] is number && data[field] >= minVal && data[field] <= maxVal
+      );
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidSession(data) {
+      return data.keys().hasAll([
+        'title',
+        'clientName',
+        'adminPhone',
+        'targetQuota',
+        'status',
+        'watermarkEnabled',
+        'watermarkText',
+        'watermarkStyle',
+        'watermarkOpacity',
+        'totalPhotos',
+        'selectedCount',
+        'favoriteCount',
+        'notesCount',
+        'ownerId',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'title',
+        'clientName',
+        'adminPhone',
+        'targetQuota',
+        'maxQuota',
+        'status',
+        'clientNoteGeneral',
+        'watermarkEnabled',
+        'watermarkText',
+        'watermarkStyle',
+        'watermarkOpacity',
+        'totalPhotos',
+        'selectedCount',
+        'favoriteCount',
+        'notesCount',
+        'ownerId',
+        'createdAt',
+        'updatedAt',
+        'submittedAt'
+      ]) &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+      data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120 &&
+      data.adminPhone is string && data.adminPhone.size() <= 32 &&
+      data.targetQuota is number && data.targetQuota >= 0 && data.targetQuota <= 100000 &&
+      isValidOptionalNumber(data, 'maxQuota', 0, 100000) &&
+      isValidSessionStatus(data.status) &&
+      isValidOptionalString(data, 'clientNoteGeneral', 2000) &&
+      data.watermarkEnabled is bool &&
+      data.watermarkText is string && data.watermarkText.size() <= 80 &&
+      isValidWatermarkStyle(data.watermarkStyle) &&
+      data.watermarkOpacity is number && data.watermarkOpacity >= 5 && data.watermarkOpacity <= 100 &&
+      data.totalPhotos is number && data.totalPhotos >= 0 && data.totalPhotos <= 100000 &&
+      data.selectedCount is number && data.selectedCount >= 0 && data.selectedCount <= 100000 &&
+      data.favoriteCount is number && data.favoriteCount >= 0 && data.favoriteCount <= 100000 &&
+      data.notesCount is number && data.notesCount >= 0 && data.notesCount <= 100000 &&
+      data.ownerId is string && isValidId(data.ownerId) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp &&
+      isValidOptionalTimestamp(data, 'submittedAt');
+    }
+
+    function isValidPrivateConfig(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'clientEmail',
+        'clientPhone',
+        'folderId',
+        'gasUrl',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerId',
+        'clientEmail',
+        'clientPhone',
+        'folderId',
+        'gasUrl',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.ownerId is string && isValidId(data.ownerId) &&
+      data.clientEmail is string && data.clientEmail.size() <= 200 &&
+      data.clientPhone is string && data.clientPhone.size() <= 32 &&
+      data.folderId is string && data.folderId.size() <= 200 &&
+      data.gasUrl is string && data.gasUrl.size() <= 1000 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidPhoto(data) {
+      return data.keys().hasAll([
+        'name',
+        'thumbnailUrl',
+        'fullUrl',
+        'selected',
+        'favorite',
+        'clientNote',
+        'order',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'name',
+        'thumbnailUrl',
+        'fullUrl',
+        'downloadUrl',
+        'size',
+        'selected',
+        'favorite',
+        'clientNote',
+        'adminTag',
+        'order',
+        'selectedAt',
+        'updatedAt'
+      ]) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 260 &&
+      data.thumbnailUrl is string && data.thumbnailUrl.size() <= 2048 &&
+      data.fullUrl is string && data.fullUrl.size() <= 2048 &&
+      isValidOptionalString(data, 'downloadUrl', 2048) &&
+      isValidOptionalString(data, 'size', 64) &&
+      data.selected is bool &&
+      data.favorite is bool &&
+      data.clientNote is string && data.clientNote.size() <= 1000 &&
+      isValidOptionalString(data, 'adminTag', 80) &&
+      data.order is number && data.order >= 0 && data.order <= 1000000 &&
+      isValidOptionalTimestamp(data, 'selectedAt') &&
+      data.updatedAt is timestamp;
+    }
+
+    // --- Collection: /admins/{uid} ---
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // --- Collection: /sessions/{sessionId} ---
+    match /sessions/{sessionId} {
+      // Share-link holders can get a single session by exact ID; no PII is stored on this document.
+      allow get: if isValidId(sessionId);
+      // Only verified studio admins can list all client sessions.
+      allow list: if isAdmin();
+
+      allow create: if isValidId(sessionId) &&
+        isAdmin() &&
+        isValidSession(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(sessionId) &&
+        isValidSession(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            // Client share-link action: submit final selection & update live counters while session is unlocked
+            existing().status != 'locked' &&
+            incoming().status in ['active', 'submitted'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'clientNoteGeneral',
+              'submittedAt',
+              'selectedCount',
+              'favoriteCount',
+              'notesCount',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(sessionId) && isAdmin();
+
+      // --- Subcollection: /sessions/{sessionId}/private/config (Admin-only PII & Drive credentials) ---
+      match /private/{docId} {
+        allow get: if isValidId(sessionId) && docId == 'config' && isAdmin();
+        allow list: if false;
+
+        allow create: if isValidId(sessionId) &&
+          docId == 'config' &&
+          isAdmin() &&
+          isValidPrivateConfig(incoming()) &&
+          incoming().ownerId == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          parentSessionExistsAfter(sessionId);
+
+        allow update: if isValidId(sessionId) &&
+          docId == 'config' &&
+          isAdmin() &&
+          isValidPrivateConfig(incoming()) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time;
+
+        allow delete: if isValidId(sessionId) && docId == 'config' && isAdmin();
+      }
+
+      // --- Subcollection: /sessions/{sessionId}/photos/{photoId} ---
+      match /photos/{photoId} {
+        allow get: if isValidId(sessionId) && isValidId(photoId) && parentSessionExists(sessionId);
+        // Strictly scoped to this sessionId wildcard; parent existence check runs once per query.
+        allow list: if parentSessionExists(sessionId);
+
+        allow create: if isValidId(sessionId) &&
+          isValidId(photoId) &&
+          isAdmin() &&
+          isValidPhoto(incoming()) &&
+          incoming().updatedAt == request.time &&
+          parentSessionExistsAfter(sessionId);
+
+        allow update: if isValidId(sessionId) &&
+          isValidId(photoId) &&
+          isValidPhoto(incoming()) &&
+          incoming().updatedAt == request.time &&
+          parentSessionExists(sessionId) && (
+            isAdmin() || (
+              // Client share-link action: toggle select/favorite or edit revision note while unlocked
+              parentSession(sessionId).data.status != 'locked' &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'selected',
+                'favorite',
+                'clientNote',
+                'selectedAt',
+                'updatedAt'
+              ])
+            )
+          );
+
+        allow delete: if isValidId(sessionId) && isValidId(photoId) && isAdmin();
+      }
+    }
+  }
+}

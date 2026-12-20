@@ -6,12 +6,14 @@ interface ClientHeaderProps {
   session: ProofingSession;
   onSubmitSelection: () => void;
   isAutoSaving?: boolean;
+  syncPendingCount?: number;
 }
 
 export const ClientHeader: React.FC<ClientHeaderProps> = ({
   session,
   onSubmitSelection,
-  isAutoSaving = false
+  isAutoSaving = false,
+  syncPendingCount = 0
 }) => {
   const selectedCount = session.photos.filter(p => p.selected).length;
   const quota = session.targetQuota || 20;
@@ -26,8 +28,12 @@ export const ClientHeader: React.FC<ClientHeaderProps> = ({
           noetic.visual
         </span>
 
-        <span className="text-neutral-400 truncate text-[11px]">
-          {isAutoSaving ? 'Menyimpan pilihan...' : 'Pilihan tersimpan otomatis'}
+        <span className={`truncate text-[11px] ${syncPendingCount > 0 ? 'text-amber-300' : 'text-neutral-400'}`}>
+          {isAutoSaving
+            ? 'Menyimpan ke server...'
+            : syncPendingCount > 0
+              ? `Menunggu koneksi (${syncPendingCount} belum terkirim)`
+              : 'Pilihan tersimpan di server'}
         </span>
       </div>
 

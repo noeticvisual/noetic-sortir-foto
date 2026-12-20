@@ -296,6 +296,46 @@ function shouldReplaceSession(existing: ProofingSession, candidate: ProofingSess
   return (candidate.photos?.length || 0) > (existing.photos?.length || 0);
 }
 
+// Merge per-photo selections/favorites/notes using the latest photo timestamp so an older admin tab
+// never erases newer choices made by a client (and vice versa).
+function mergeSessionPhotos(existingPhotos: PhotoItem[], incomingPhotos: PhotoItem[]): PhotoItem[] {
+  if (!Array.isArray(incomingPhotos) || incomingPhotos.length === 0) return existingPhotos;
+  if (!Array.isArray(existingPhotos) || existingPhotos.length === 0) return incomingPhotos;
+
+  const existingById = new Map<string, PhotoItem>();
+  existingPhotos.forEach(p => {
+    if (p && p.id) existingById.set(p.id, p);
+  });
+
+  const merged = incomingPhotos.map(inc => {
+    const curr = existingById.get(inc.id);
+    if (!curr) return inc;
+    const currTime = Math.max(getTimestamp(curr.updatedAt), getTimestamp(curr.selectedAt));
+    const incTime = Math.max(getTimestamp(inc.updatedAt), getTimestamp(inc.selectedAt));
+    if (currTime > incTime) {
+      return {
+        ...inc,
+        selected: curr.selected,
+        favorite: curr.favorite,
+        clientNote: curr.clientNote,
+        selectedAt: curr.selectedAt,
+        updatedAt: curr.updatedAt
+      };
+    }
+    return inc;
+  });
+
+  // Preserve any photo added on the server that wasn't present in the stale incoming array
+  const incomingIds = new Set(incomingPhotos.map(p => p.id));
+  existingPhotos.forEach(curr => {
+    if (!incomingIds.has(curr.id)) {
+      merged.push(curr);
+    }
+  });
+
+  return merged;
+}
+
 function guessImageExt(dataUrl: string, name?: string): string {
   const header = dataUrl.slice(0, 64).toLowerCase();
   if (header.includes('image/png')) return '.png';
@@ -517,14 +557,34 @@ app.post('/api/sessions/sync-all', (req, res) => {
       if (!current) {
         sessionMap.set(cleanInc.id, cleanInc);
         mutated = true;
-      } else if (shouldReplaceSession(current, cleanInc)) {
-        sessionMap.set(cleanInc.id, {
-          ...current,
-          ...cleanInc,
-          adminPhone: cleanInc.adminPhone || current.adminPhone || '089504693849',
-          photos: cleanInc.photos.length > 0 ? cleanInc.photos : current.photos
-        });
-        mutated = true;
+      } else {
+        const currTime = getTimestamp(current.updatedAt);
+        const incTime = getTimestamp(cleanInc.updatedAt);
+        const mergedPhotos = mergeSessionPhotos(current.photos, cleanInc.photos);
+        const mergedSubmitted = current.status === 'submitted' || cleanInc.status === 'submitted';
+        const mergedSelectedCount = mergedPhotos.filter(p => p.selected).length;
+        const currSelectedCount = current.photos.filter(p => p.selected).length;
+        const mergedNotesCount = mergedPhotos.filter(p => p.clientNote && p.clientNote.trim().length > 0).length;
+        const currNotesCount = current.photos.filter(p => p.clientNote && p.clientNote.trim().length > 0).length;
+
+        if (
+          incTime > currTime ||
+          mergedPhotos.length !== current.photos.length ||
+          mergedSelectedCount !== currSelectedCount ||
+          mergedNotesCount !== currNotesCount ||
+          (mergedSubmitted && current.status !== 'submitted')
+        ) {
+          sessionMap.set(cleanInc.id, {
+            ...(incTime >= currTime ? { ...current, ...cleanInc } : { ...cleanInc, ...current }),
+            adminPhone: current.adminPhone || cleanInc.adminPhone || '089504693849',
+            status: mergedSubmitted ? 'submitted' : (incTime >= currTime ? cleanInc.status : current.status),
+            submittedAt: current.submittedAt || cleanInc.submittedAt,
+            clientNoteGeneral: (incTime >= currTime ? cleanInc.clientNoteGeneral : current.clientNoteGeneral) || current.clientNoteGeneral || cleanInc.clientNoteGeneral,
+            updatedAt: new Date(Math.max(currTime, incTime)).toISOString(),
+            photos: mergedPhotos
+          });
+          mutated = true;
+        }
       }
     });
 
@@ -928,7 +988,7 @@ app.post('/api/sessions/:id/import-links', (req, res) => {
 // 5. Real-time selection update (Client or Admin selects/unselects photo, toggles favorite, or adds note)
 app.post('/api/sessions/:id/selection', (req, res) => {
   const { id } = req.params;
-  const { photoId, selected, favorite, clientNote, adminTag } = req.body;
+  const { photoId, photoName, selected, favorite, clientNote, adminTag } = req.body;
   const sessions = readSessions();
   const session = sessions.find(s => s.id === id);
 
@@ -936,14 +996,18 @@ app.post('/api/sessions/:id/selection', (req, res) => {
     return res.status(404).json({ success: false, message: 'Sesi tidak ditemukan' });
   }
 
-  const photo = session.photos.find(p => p.id === photoId);
+  let photo = session.photos.find(p => p.id === photoId);
+  if (!photo && photoName) {
+    photo = session.photos.find(p => p.name === photoName);
+  }
   if (!photo) {
     return res.status(404).json({ success: false, message: 'Foto tidak ditemukan' });
   }
 
+  const now = new Date().toISOString();
   if (selected !== undefined) {
     photo.selected = Boolean(selected);
-    photo.selectedAt = photo.selected ? new Date().toISOString() : undefined;
+    photo.selectedAt = photo.selected ? now : undefined;
   }
   if (favorite !== undefined) {
     photo.favorite = Boolean(favorite);
@@ -954,8 +1018,8 @@ app.post('/api/sessions/:id/selection', (req, res) => {
   if (adminTag !== undefined) {
     photo.adminTag = String(adminTag);
   }
-  photo.updatedAt = new Date().toISOString();
-  session.updatedAt = new Date().toISOString();
+  photo.updatedAt = now;
+  session.updatedAt = now;
 
   saveSessions(sessions);
 
@@ -991,11 +1055,13 @@ app.post('/api/sessions/:id/bulk-select', (req, res) => {
     session.photos.forEach(p => {
       p.selected = false;
       p.selectedAt = undefined;
+      p.updatedAt = now;
     });
   } else if (action === 'select-all') {
     session.photos.forEach(p => {
       p.selected = true;
       p.selectedAt = p.selectedAt || now;
+      p.updatedAt = now;
     });
   } else if (action === 'select-ids' && Array.isArray(photoIds)) {
     const idSet = new Set(photoIds);
@@ -1003,6 +1069,7 @@ app.post('/api/sessions/:id/bulk-select', (req, res) => {
       if (idSet.has(p.id)) {
         p.selected = true;
         p.selectedAt = p.selectedAt || now;
+        p.updatedAt = now;
       }
     });
   }
@@ -1014,10 +1081,10 @@ app.post('/api/sessions/:id/bulk-select', (req, res) => {
   res.json({ success: true, session, selectedCount });
 });
 
-// 7. Client submits final selection
+// 7. Client submits final selection (atomically applies full selection/favorite/note snapshot!)
 app.post('/api/sessions/:id/submit', (req, res) => {
   const { id } = req.params;
-  const { clientNoteGeneral } = req.body;
+  const { clientNoteGeneral, selectedPhotoIds, favoritePhotoIds, notes } = req.body;
   const sessions = readSessions();
   const session = sessions.find(s => s.id === id);
 
@@ -1025,23 +1092,77 @@ app.post('/api/sessions/:id/submit', (req, res) => {
     return res.status(404).json({ success: false, message: 'Sesi tidak ditemukan' });
   }
 
+  const now = new Date().toISOString();
+
+  // Atomically sync client's authoritative selection state so even if an earlier per-photo request
+  // dropped on flaky mobile internet, EVERY chosen photo, favorite, and note is 100% saved!
+  if (Array.isArray(selectedPhotoIds)) {
+    const selectedSet = new Set(selectedPhotoIds.map(String));
+    session.photos.forEach(p => {
+      const shouldBeSelected = selectedSet.has(p.id);
+      if (p.selected !== shouldBeSelected) {
+        p.selected = shouldBeSelected;
+        p.selectedAt = shouldBeSelected ? (p.selectedAt || now) : undefined;
+        p.updatedAt = now;
+      }
+    });
+  }
+
+  if (Array.isArray(favoritePhotoIds)) {
+    const favSet = new Set(favoritePhotoIds.map(String));
+    session.photos.forEach(p => {
+      const shouldBeFav = favSet.has(p.id);
+      if (p.favorite !== shouldBeFav) {
+        p.favorite = shouldBeFav;
+        p.updatedAt = now;
+      }
+    });
+  }
+
+  if (Array.isArray(notes)) {
+    const noteMap = new Map<string, string>();
+    notes.forEach((n: any) => {
+      if (n && typeof n.photoId === 'string') {
+        noteMap.set(n.photoId, String(n.clientNote ?? ''));
+      }
+    });
+    session.photos.forEach(p => {
+      if (noteMap.has(p.id)) {
+        const nextNote = noteMap.get(p.id)!;
+        if ((p.clientNote || '') !== nextNote) {
+          p.clientNote = nextNote;
+          p.updatedAt = now;
+        }
+      }
+    });
+  }
+
   session.status = 'submitted';
-  session.submittedAt = new Date().toISOString();
-  session.updatedAt = new Date().toISOString();
-  if (clientNoteGeneral) {
-    session.clientNoteGeneral = clientNoteGeneral;
+  session.submittedAt = now;
+  session.updatedAt = now;
+  if (clientNoteGeneral !== undefined) {
+    session.clientNoteGeneral = String(clientNoteGeneral);
   }
 
   saveSessions(sessions);
 
-  const selectedPhotos = session.photos.filter(p => p.selected);
+  const selectedCount = session.photos.filter(p => p.selected).length;
+  const notesCount = session.photos.filter(p => p.clientNote && p.clientNote.trim().length > 0).length;
+
+  const sanitizedSession = {
+    ...session,
+    gasUrl: '',
+    folderId: ''
+  };
 
   res.json({
     success: true,
-    message: 'Seleksi foto berhasil dikirim ke Admin Studio!',
+    message: 'Seleksi foto berhasil disimpan & dikirim ke Admin Studio!',
     submittedAt: session.submittedAt,
     updatedAt: session.updatedAt,
-    selectedCount: selectedPhotos.length
+    selectedCount,
+    notesCount,
+    session: sanitizedSession
   });
 });
 

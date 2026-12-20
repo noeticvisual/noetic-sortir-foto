@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
-import { 
-  X, 
-  Send, 
-  Check, 
-  MessageSquare, 
-  AlertCircle, 
-  Share2, 
-  Compass,
-  FileCheck
+import React, { useState, useEffect, useMemo } from 'react';
+import {
+  X,
+  Send,
+  Check,
+  MessageSquare,
+  AlertCircle,
+  Share2,
+  FileCheck,
+  RefreshCw
 } from 'lucide-react';
 import { ProofingSession } from '../types';
 
@@ -24,29 +24,38 @@ export const ClientSubmitModal: React.FC<ClientSubmitModalProps> = ({
   onClose,
   onSubmit
 }) => {
-  if (!isOpen) return null;
-
   const [generalNote, setGeneralNote] = useState(session.clientNoteGeneral || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(session.status === 'submitted');
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const selectedPhotos = session.photos.filter(p => p.selected);
-  const photosWithNotes = session.photos.filter(p => p.clientNote && p.clientNote.trim().length > 0);
+  useEffect(() => {
+    if (isOpen) {
+      setGeneralNote(session.clientNoteGeneral || '');
+      setIsSuccess(session.status === 'submitted');
+      setSubmitError(null);
+    }
+  }, [isOpen, session.id, session.status, session.clientNoteGeneral]);
+
+  const selectedPhotos = useMemo(() => session.photos.filter(p => p.selected), [session.photos]);
+  const photosWithNotes = useMemo(
+    () => session.photos.filter(p => p.clientNote && p.clientNote.trim().length > 0),
+    [session.photos]
+  );
+
   const quota = session.targetQuota || 20;
   const isUnderQuota = selectedPhotos.length < quota;
-
   const adminWhatsAppNumber = session.adminPhone || '089504693849';
 
-  const handleShareToWhatsApp = () => {
-    // Build list of selected files with notes
-    const selectedList = selectedPhotos.slice(0, 50).map((p, i) => {
+  const waUrl = useMemo(() => {
+    const selectedList = selectedPhotos.slice(0, 60).map((p, i) => {
       let itemStr = `${i + 1}. ${p.name}`;
       if (p.favorite) itemStr += ' [Favorit]';
       if (p.clientNote && p.clientNote.trim()) itemStr += `\n   ↳ Catatan: "${p.clientNote.trim()}"`;
       return itemStr;
     }).join('\n');
 
-    const moreText = selectedPhotos.length > 50 ? `\n...dan ${selectedPhotos.length - 50} foto lainnya.` : '';
+    const moreText = selectedPhotos.length > 60 ? `\n...dan ${selectedPhotos.length - 60} foto lainnya.` : '';
 
     const message = `Halo Admin noetic.visual (storynv),\n\n` +
       `Saya *${session.clientName}* telah menyelesaikan kurasi foto untuk sesi:\n` +
@@ -58,22 +67,28 @@ export const ClientSubmitModal: React.FC<ClientSubmitModalProps> = ({
       `📁 *Daftar Foto yang Dipilih:*\n` +
       `${selectedList}${moreText}\n\n` +
       (generalNote ? `💬 *Catatan Umum Klien:*\n"${generalNote}"\n\n` : '') +
-      `Mohon diproses untuk tahapan retouching & cetak album ya. Terima kasih!\n_noeticsortir.ai.studio_`;
+      `Data pilihan sudah tersimpan di server studio.\n` +
+      `Mohon diproses untuk tahapan retouching & cetak album ya. Terima kasih!\n_noetic.visual_`;
 
     const cleanPhone = adminWhatsAppNumber.replace(/[^0-9]/g, '');
     const phoneParam = cleanPhone.startsWith('0') ? '62' + cleanPhone.slice(1) : cleanPhone;
-    const waUrl = `https://wa.me/${phoneParam}?text=${encodeURIComponent(message)}`;
-    window.open(waUrl, '_blank');
-  };
+    return `https://wa.me/${phoneParam}?text=${encodeURIComponent(message)}`;
+  }, [selectedPhotos, photosWithNotes.length, session.clientName, session.title, quota, generalNote, adminWhatsAppNumber]);
+
+  if (!isOpen) return null;
 
   const handleSubmitAndWhatsApp = async () => {
+    setSubmitError(null);
     setIsSubmitting(true);
     try {
+      // Wait for server to confirm EVERY selected photo, favorite, and note is saved BEFORE opening WhatsApp
       await onSubmit(generalNote);
       setIsSuccess(true);
-      handleShareToWhatsApp();
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
     } catch (err: any) {
-      alert('Gagal mengirim seleksi: ' + err.message);
+      setSubmitError(
+        err?.message || 'Gagal menyimpan pilihan ke server. Pastikan koneksi internet aktif lalu coba lagi sebelum mengirim ke WhatsApp.'
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -82,7 +97,7 @@ export const ClientSubmitModal: React.FC<ClientSubmitModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
       <div className="bg-[#111114] border border-white/[0.08] rounded-t-2xl sm:rounded-xl max-w-lg w-full text-neutral-200 shadow-2xl overflow-hidden sm:my-auto max-h-[92vh] flex flex-col">
-        
+
         {/* Header Modal */}
         <div className="p-4 sm:p-5 border-b border-white/[0.06] flex items-center justify-between bg-[#08080A] shrink-0">
           <div className="flex items-center gap-3 min-w-0">
@@ -91,7 +106,7 @@ export const ClientSubmitModal: React.FC<ClientSubmitModalProps> = ({
             </div>
             <div className="min-w-0">
               <h3 className="text-base font-serif text-white tracking-wide truncate">
-                {isSuccess ? 'Kurasi Berhasil Dikonfirmasi' : 'Konfirmasi Pilihan Foto Klien'}
+                {isSuccess ? 'Kurasi Berhasil Tersimpan' : 'Konfirmasi Pilihan Foto Klien'}
               </h3>
               <p className="text-[11px] text-neutral-400 truncate">
                 {session.title} · {session.clientName}
@@ -100,6 +115,7 @@ export const ClientSubmitModal: React.FC<ClientSubmitModalProps> = ({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             className="p-2 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-neutral-400 hover:text-white transition-studio shrink-0"
           >
@@ -109,8 +125,15 @@ export const ClientSubmitModal: React.FC<ClientSubmitModalProps> = ({
 
         {/* Modal Body */}
         <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
+          {submitError && (
+            <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/25 text-red-300 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{submitError}</span>
+            </div>
+          )}
+
           {isSuccess ? (
-            <div className="text-center py-5 space-y-3">
+            <div className="text-center py-4 space-y-3">
               <div className="w-12 h-12 rounded-xl bg-[#C5A059]/15 text-[#C5A059] border border-[#C5A059]/30 flex items-center justify-center mx-auto">
                 <Check className="w-5 h-5 stroke-[2.5]" />
               </div>
@@ -118,31 +141,42 @@ export const ClientSubmitModal: React.FC<ClientSubmitModalProps> = ({
                 Terima Kasih, {session.clientName}
               </h4>
               <p className="text-xs text-neutral-300 leading-relaxed max-w-sm mx-auto font-sans">
-                Kurasi <span className="text-[#C5A059] font-medium font-mono tabular-nums">{selectedPhotos.length} foto</span> beserta catatan revisi Anda telah tersimpan dan terkirim ke sistem studio.
+                <span className="text-[#C5A059] font-medium font-mono tabular-nums">{selectedPhotos.length} foto pilihan</span> beserta catatan revisi telah <strong className="text-white">tersimpan di server studio</strong>.
               </p>
 
               <div className="p-3.5 bg-[#08080A] border border-white/[0.06] rounded-xl text-xs text-neutral-400 text-left space-y-1">
                 <p className="font-semibold text-white">Tahapan Selanjutnya:</p>
                 <p className="text-[11px] text-neutral-400 leading-relaxed">
-                  Tim editor noetic.visual akan memproses color-grading, retouching kulit, dan layout album sesuai catatan Anda.
+                  Jika WhatsApp tidak terbuka otomatis, tekan tombol di bawah untuk mengirim konfirmasi ke admin noetic.visual.
                 </p>
               </div>
 
               <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
-                <button
-                  onClick={handleShareToWhatsApp}
+                <a
+                  href={waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex-1 py-3 px-4 bg-[#C5A059] hover:bg-[#D4AF37] text-[#08080A] font-semibold text-xs sm:text-sm rounded-lg flex items-center justify-center gap-2 transition-studio"
                 >
                   <Share2 className="w-4 h-4" />
                   <span>Kirim ke WA Admin ({adminWhatsAppNumber})</span>
-                </button>
+                </a>
                 <button
+                  type="button"
                   onClick={onClose}
                   className="py-2.5 px-4 bg-[#08080A] hover:bg-white/[0.05] text-neutral-400 hover:text-white font-medium text-xs rounded-lg transition-studio border border-white/[0.08]"
                 >
                   Tutup
                 </button>
               </div>
+
+              <button
+                type="button"
+                onClick={() => setIsSuccess(false)}
+                className="text-[11px] text-neutral-400 hover:text-[#C5A059] underline pt-1"
+              >
+                Perbarui / Kirim Ulang Pilihan
+              </button>
             </div>
           ) : (
             <>
@@ -155,14 +189,14 @@ export const ClientSubmitModal: React.FC<ClientSubmitModalProps> = ({
                 )}
                 <div>
                   <span className="font-serif font-bold text-sm text-white block">
-                    {isUnderQuota 
-                      ? `Anda baru memilih ${selectedPhotos.length} dari target kuota ${quota} foto.` 
+                    {isUnderQuota
+                      ? `Anda baru memilih ${selectedPhotos.length} dari target kuota ${quota} foto.`
                       : `Target kuota terpenuhi (${selectedPhotos.length} foto).`}
                   </span>
                   <span className="text-[11px] text-neutral-400 block mt-0.5 leading-relaxed">
-                    {isUnderQuota 
-                      ? `Anda masih dapat memilih ${quota - selectedPhotos.length} foto lagi, atau mengirimkan pilihan sekarang jika sudah yakin.`
-                      : 'Hasil pilihan Anda akan langsung disinkronkan ke tim kurasi & editing studio.'}
+                    {isUnderQuota
+                      ? `Anda masih dapat memilih ${quota - selectedPhotos.length} foto lagi, atau menyimpan & mengirim pilihan sekarang.`
+                      : 'Semua foto terpilih akan disimpan ke server terlebih dahulu sebelum membuka WhatsApp.'}
                   </span>
                 </div>
               </div>
@@ -203,6 +237,7 @@ export const ClientSubmitModal: React.FC<ClientSubmitModalProps> = ({
               {/* Footer Buttons */}
               <div className="pt-2 flex flex-col-reverse sm:flex-row items-center justify-between gap-2.5 border-t border-white/[0.06]">
                 <button
+                  type="button"
                   onClick={onClose}
                   className="w-full sm:w-auto px-4 py-2.5 bg-[#08080A] hover:bg-white/[0.05] text-neutral-400 hover:text-white font-medium text-xs rounded-lg transition-studio border border-white/[0.08]"
                 >
@@ -210,17 +245,26 @@ export const ClientSubmitModal: React.FC<ClientSubmitModalProps> = ({
                 </button>
 
                 <button
+                  type="button"
                   onClick={handleSubmitAndWhatsApp}
                   disabled={isSubmitting || selectedPhotos.length === 0}
                   className="w-full sm:w-auto px-5 py-2.5 bg-[#C5A059] hover:bg-[#D4AF37] disabled:opacity-50 text-[#08080A] font-semibold text-xs sm:text-sm rounded-lg transition-studio flex items-center justify-center gap-2 whitespace-nowrap"
                 >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Konfirmasi ke WA Admin</span>
+                  {isSubmitting ? (
+                    <>
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      <span>Menyimpan ke Server...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-3.5 h-3.5" />
+                      <span>Simpan & Konfirmasi WA</span>
+                    </>
+                  )}
                 </button>
               </div>
             </>
           )}
-
         </div>
 
       </div>

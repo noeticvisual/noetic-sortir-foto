@@ -36,8 +36,6 @@ export const ClientManagerModal: React.FC<ClientManagerModalProps> = ({
   onOpenShareModal,
   onDeleteSession
 }) => {
-  if (!isOpen) return null;
-
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'submitted'>('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -65,10 +63,12 @@ export const ClientManagerModal: React.FC<ClientManagerModalProps> = ({
     });
   }, [sessions, statusFilter, search]);
 
+  if (!isOpen) return null;
+
   const handleCopyClientLink = (sessionId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     const origin = window.location.origin;
-    const clientUrl = `${origin}/?session=${sessionId}&mode=client`;
+    const clientUrl = `${origin}/?session=${encodeURIComponent(sessionId)}&mode=client`;
     navigator.clipboard.writeText(clientUrl);
     setCopiedId(sessionId);
     setTimeout(() => setCopiedId(null), 2000);
@@ -77,7 +77,7 @@ export const ClientManagerModal: React.FC<ClientManagerModalProps> = ({
   const handleOpenClientWhatsApp = (session: SessionSummary, e: React.MouseEvent) => {
     e.stopPropagation();
     const origin = window.location.origin;
-    const clientUrl = `${origin}/?session=${session.id}&mode=client`;
+    const clientUrl = `${origin}/?session=${encodeURIComponent(session.id)}&mode=client`;
     const adminWa = session.adminPhone || DEFAULT_ADMIN_WHATSAPP;
     const msg = `Halo Kak *${session.clientName}*,\n\n` +
       `Berikut adalah link galeri foto sesi *"${session.title}"*:\n` +

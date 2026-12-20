@@ -1,0 +1,253 @@
+{
+  "entities": {
+    "Session": {
+      "title": "ProofingSession",
+      "description": "Public share-link metadata and live curation counters for a client photo proofing gallery. Contains no PII or Google Drive credentials.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Display title of the photo proofing session."
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Client display name shown in the gallery header."
+        },
+        "adminPhone": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32,
+          "description": "Studio WhatsApp contact number used for client confirmation messages."
+        },
+        "targetQuota": {
+          "type": "number",
+          "description": "Target number of photos for client selection."
+        },
+        "maxQuota": {
+          "type": "number",
+          "description": "Optional maximum selectable photo count."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "submitted", "locked"],
+          "description": "Lifecycle state of the client curation session."
+        },
+        "clientNoteGeneral": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Optional general revision instructions submitted by the client."
+        },
+        "watermarkEnabled": {
+          "type": "boolean",
+          "description": "Whether web-only watermark overlay is enabled."
+        },
+        "watermarkText": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Text rendered on the non-destructive web watermark overlay."
+        },
+        "watermarkStyle": {
+          "type": "string",
+          "enum": ["diagonal-tiled", "editorial-center", "diagonal-single", "corner-signature"],
+          "description": "Layout style of the web watermark overlay."
+        },
+        "watermarkOpacity": {
+          "type": "number",
+          "description": "Opacity percentage (5 to 100) for the web watermark overlay."
+        },
+        "totalPhotos": {
+          "type": "number",
+          "description": "Cached count of photos in the photos subcollection."
+        },
+        "selectedCount": {
+          "type": "number",
+          "description": "Cached count of selected photos."
+        },
+        "favoriteCount": {
+          "type": "number",
+          "description": "Cached count of favorite photos."
+        },
+        "notesCount": {
+          "type": "number",
+          "description": "Cached count of photos with revision notes."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the studio admin who created the session."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the session was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last session or selection change."
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the client submitted final selections."
+        }
+      },
+      "required": [
+        "title",
+        "clientName",
+        "adminPhone",
+        "targetQuota",
+        "status",
+        "watermarkEnabled",
+        "watermarkText",
+        "watermarkStyle",
+        "watermarkOpacity",
+        "totalPhotos",
+        "selectedCount",
+        "favoriteCount",
+        "notesCount",
+        "ownerId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SessionPrivateConfig": {
+      "title": "SessionPrivateConfig",
+      "description": "Admin-only private configuration containing client PII and Google Drive/Apps Script integration credentials.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "clientEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "clientPhone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "folderId": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "gasUrl": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "clientEmail", "clientPhone", "folderId", "gasUrl", "createdAt", "updatedAt"]
+    },
+    "Photo": {
+      "title": "PhotoItem",
+      "description": "Single photo entry inside a proofing session subcollection.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 260
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2048
+        },
+        "fullUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2048
+        },
+        "downloadUrl": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "size": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "selected": {
+          "type": "boolean"
+        },
+        "favorite": {
+          "type": "boolean"
+        },
+        "clientNote": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "adminTag": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "order": {
+          "type": "number"
+        },
+        "selectedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "thumbnailUrl", "fullUrl", "selected", "favorite", "clientNote", "order", "updatedAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted admin role lookup document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/Session" },
+      "description": "Proofing sessions keyed by unguessable sessionId. Public get for share-link holders; list/create/delete restricted to verified studio admins."
+    },
+    "/sessions/{sessionId}/private/config": {
+      "schema": { "$ref": "#/entities/SessionPrivateConfig" },
+      "description": "Admin-only private config holding clientEmail, clientPhone, Google Drive folderId, and Apps Script URL."
+    },
+    "/sessions/{sessionId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/Photo" },
+      "description": "Individual photos within a session. Clients can update only selection, favorite, clientNote, selectedAt, and updatedAt when session is not locked."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Server-managed studio admin allowlist documents."
+    }
+  }
+}

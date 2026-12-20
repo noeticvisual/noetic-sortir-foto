@@ -168,7 +168,7 @@ export async function importPhotoLinks(
 export async function updateSelection(
   sessionId: string,
   photoId: string,
-  update: { selected?: boolean; favorite?: boolean; clientNote?: string; adminTag?: string }
+  update: { selected?: boolean; favorite?: boolean; clientNote?: string; adminTag?: string; photoName?: string }
 ): Promise<{ photo: PhotoItem; stats: any; updatedAt?: string }> {
   const res = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/selection`, {
     method: 'POST',
@@ -199,14 +199,31 @@ export async function bulkSelect(
   return data.session;
 }
 
+export interface SubmitSelectionPayload {
+  clientNoteGeneral?: string;
+  selectedPhotoIds?: string[];
+  favoritePhotoIds?: string[];
+  notes?: { photoId: string; clientNote: string }[];
+}
+
 export async function submitClientSelection(
   sessionId: string,
-  clientNoteGeneral?: string
-): Promise<{ message: string; selectedCount: number; submittedAt?: string; updatedAt?: string }> {
+  payload: string | SubmitSelectionPayload
+): Promise<{
+  message: string;
+  selectedCount: number;
+  notesCount?: number;
+  submittedAt?: string;
+  updatedAt?: string;
+  session?: ProofingSession;
+}> {
+  const body: SubmitSelectionPayload =
+    typeof payload === 'string' ? { clientNoteGeneral: payload } : payload;
+
   const res = await fetch(`/api/sessions/${encodeURIComponent(sessionId)}/submit`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ clientNoteGeneral })
+    body: JSON.stringify(body)
   });
   const data = await parseJsonSafe(res);
   if (!res.ok || !data.success) {

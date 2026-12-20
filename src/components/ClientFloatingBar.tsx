@@ -8,6 +8,7 @@ interface ClientFloatingBarProps {
   onFilterSelected: () => void;
   onFilterNotes: () => void;
   isAutoSaving?: boolean;
+  syncPendingCount?: number;
 }
 
 export const ClientFloatingBar: React.FC<ClientFloatingBarProps> = ({
@@ -15,7 +16,8 @@ export const ClientFloatingBar: React.FC<ClientFloatingBarProps> = ({
   onSubmit,
   onFilterSelected,
   onFilterNotes,
-  isAutoSaving = false
+  isAutoSaving = false,
+  syncPendingCount = 0
 }) => {
   const selectedCount = session.photos.filter(p => p.selected).length;
   const notesCount = session.photos.filter(p => p.clientNote && p.clientNote.trim().length > 0).length;
@@ -39,8 +41,14 @@ export const ClientFloatingBar: React.FC<ClientFloatingBarProps> = ({
               </span>
               <span className="text-neutral-500">/ {quota} Foto</span>
             </div>
-            <span className="text-[10px] text-neutral-400 block truncate">
-              {isAutoSaving ? 'Menyimpan...' : isQuotaReached ? 'Target kuota terpenuhi' : 'Tap untuk filter dipilih'}
+            <span className={`text-[10px] block truncate ${syncPendingCount > 0 ? 'text-amber-300' : 'text-neutral-400'}`}>
+              {isAutoSaving
+                ? 'Menyimpan...'
+                : syncPendingCount > 0
+                  ? `${syncPendingCount} pilihan menunggu jaringan`
+                  : isQuotaReached
+                    ? 'Target kuota terpenuhi'
+                    : 'Tap untuk filter dipilih'}
             </span>
           </button>
 

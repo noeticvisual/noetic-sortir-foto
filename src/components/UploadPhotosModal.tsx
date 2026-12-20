@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { PhotoItem, ProofingSession } from '../types';
 import { PRESET_ALBUMS } from '../data/presets';
-import { uploadPhotoFiles, importPhotoLinks, fetchPhotosFromGAS } from '../lib/api';
+import { uploadPhotoFiles, fetchPhotosFromGAS } from '../lib/api';
 import { getOptimizedDriveSources } from '../lib/driveUtils';
 
 interface UploadPhotosModalProps {
@@ -30,10 +30,8 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   onClose,
   onPhotosUpdated
 }) => {
-  if (!isOpen) return null;
-
   const [activeTab, setActiveTab] = useState<'upload' | 'links' | 'gas' | 'presets'>('upload');
-  
+
   // Tab 1: Local Files Upload State
   const [selectedFiles, setSelectedFiles] = useState<{ file: File; preview: string; name: string }[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -48,6 +46,9 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   const [folderId, setFolderId] = useState(session.folderId || '');
   const [isTestingGAS, setIsTestingGAS] = useState(false);
   const [gasResult, setGasResult] = useState<{ success: boolean; message: string; files?: any[] } | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  if (!isOpen) return null;
 
   // 1. Handle Local File Selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -75,9 +76,9 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   const handleUploadFiles = async () => {
     if (selectedFiles.length === 0) return;
     setIsUploading(true);
+    setErrorMsg(null);
 
     try {
-      // Read files as base64
       const fileDataPromises = selectedFiles.map((item) => {
         return new Promise<{ name: string; data: string; size?: string }>((resolve) => {
           const reader = new FileReader();
@@ -96,10 +97,9 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
       const updated = await uploadPhotoFiles(session.id, fileData, true);
       onPhotosUpdated(updated);
       setSelectedFiles([]);
-      alert(`Berhasil mengunggah ${fileData.length} foto ke sesi!`);
       onClose();
     } catch (err: any) {
-      alert('Gagal mengunggah foto: ' + err.message);
+      setErrorMsg('Gagal mengunggah foto: ' + (err?.message || 'Kesalahan server'));
     } finally {
       setIsUploading(false);
     }
@@ -108,24 +108,41 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   // 2. Handle Paste Links Import
   const handleImportLinks = async () => {
     if (!linksText.trim()) {
-      alert('Silakan tempel link foto atau link Google Drive terlebih dahulu!');
+      setErrorMsg('Silakan tempel link foto atau link Google Drive terlebih dahulu.');
       return;
     }
 
     setIsImportingLinks(true);
+    setErrorMsg(null);
     try {
       const lines = linksText
         .split(/[\n,]+/)
         .map((s) => s.trim())
         .filter(Boolean);
 
-      const updated = await importPhotoLinks(session.id, lines, true);
-      onPhotosUpdated(updated);
+      const newPhotos: PhotoItem[] = lines.map((line, i) => {
+        const sources = getOptimizedDriveSources(line);
+        const safeId = `lnk_${Date.now().toString(36)}_${i}_${Math.random().toString(36).slice(2, 6)}`;
+        return {
+          id: safeId,
+          name: `Foto_${session.photos.length + i + 1}.jpg`,
+          thumbnailUrl: sources.thumbnailUrl || line,
+          fullUrl: sources.fullUrl || sources.thumbnailUrl || line,
+          selected: false,
+          favorite: false,
+          clientNote: ''
+        };
+      });
+
+      onPhotosUpdated({
+        ...session,
+        updatedAt: new Date().toISOString(),
+        photos: [...session.photos, ...newPhotos]
+      });
       setLinksText('');
-      alert(`Berhasil mengimpor foto ke sesi!`);
       onClose();
     } catch (err: any) {
-      alert('Gagal mengimpor link: ' + err.message);
+      setErrorMsg('Gagal mengimpor link: ' + (err?.message || 'Format link tidak valid'));
     } finally {
       setIsImportingLinks(false);
     }
@@ -134,12 +151,13 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   // 3. Handle GAS Fetch
   const handleFetchGAS = async () => {
     if (!gasUrl.trim()) {
-      alert('Masukkan URL Google Apps Script Web App terlebih dahulu!');
+      setErrorMsg('Masukkan URL Google Apps Script Web App terlebih dahulu.');
       return;
     }
 
     setIsTestingGAS(true);
     setGasResult(null);
+    setErrorMsg(null);
 
     try {
       const result = await fetchPhotosFromGAS(gasUrl, folderId);
@@ -167,14 +185,16 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
 
   const handleApplyGAS = async () => {
     if (!gasResult?.files) return;
+    setErrorMsg(null);
     try {
-      const normalizedFiles: PhotoItem[] = gasResult.files.map((file: any) => {
+      const normalizedFiles: PhotoItem[] = gasResult.files.map((file: any, i: number) => {
         const sources = getOptimizedDriveSources(file.id || file.thumbnailUrl, file.fullUrl);
         return {
-          id: file.id || 'photo-' + Math.random().toString(36).slice(2, 9),
-          name: file.name || 'Untitled.jpg',
+          id: file.id || `gas_${Date.now().toString(36)}_${i}`,
+          name: file.name || `Foto_${i + 1}.jpg`,
           thumbnailUrl: sources.thumbnailUrl || file.thumbnailUrl,
           fullUrl: sources.fullUrl || file.fullUrl || file.thumbnailUrl,
+          downloadUrl: file.downloadUrl || '',
           size: file.size || '',
           selected: false,
           favorite: false,
@@ -182,16 +202,18 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
         };
       });
 
-      const updated = await uploadPhotoFiles(
-        session.id,
-        normalizedFiles.map((p) => ({ name: p.name, data: p.thumbnailUrl })),
-        true
-      );
-      onPhotosUpdated(updated);
-      alert(`Berhasil memuat ${normalizedFiles.length} foto ke sesi!`);
+      const existingIds = new Set(session.photos.map(p => p.id));
+      const uniqueNew = normalizedFiles.filter(p => !existingIds.has(p.id));
+      onPhotosUpdated({
+        ...session,
+        gasUrl,
+        folderId,
+        updatedAt: new Date().toISOString(),
+        photos: [...session.photos, ...uniqueNew]
+      });
       onClose();
     } catch (err: any) {
-      alert('Gagal memuat foto: ' + err.message);
+      setErrorMsg('Gagal memuat foto: ' + (err?.message || 'Kesalahan tidak diketahui'));
     }
   };
 
@@ -199,20 +221,25 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   const handleApplyPreset = async (presetId: string) => {
     const preset = PRESET_ALBUMS.find((p) => p.id === presetId);
     if (!preset) return;
+    setErrorMsg(null);
 
-    if (confirm(`Tambahkan ${preset.count} foto dari preset "${preset.name}" ke sesi ini?`)) {
-      try {
-        const updated = await uploadPhotoFiles(
-          session.id,
-          preset.photos.map((p) => ({ name: p.name, data: p.thumbnailUrl })),
-          true
-        );
-        onPhotosUpdated(updated);
-        alert(`Berhasil menambahkan ${preset.count} foto demo!`);
-        onClose();
-      } catch (err: any) {
-        alert('Gagal menambahkan preset: ' + err.message);
-      }
+    try {
+      const existingIds = new Set(session.photos.map(p => p.id));
+      const additions: PhotoItem[] = preset.photos.map((p, i) => ({
+        ...p,
+        id: existingIds.has(p.id) ? `${p.id}_${Date.now().toString(36)}_${i}` : p.id,
+        selected: false,
+        favorite: false,
+        clientNote: ''
+      }));
+      onPhotosUpdated({
+        ...session,
+        updatedAt: new Date().toISOString(),
+        photos: [...session.photos, ...additions]
+      });
+      onClose();
+    } catch (err: any) {
+      setErrorMsg('Gagal menambahkan preset: ' + (err?.message || 'Kesalahan tidak diketahui'));
     }
   };
 
@@ -297,6 +324,12 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
 
         {/* Tab Content Body */}
         <div className="p-5 overflow-y-auto space-y-4 flex-1">
+          {errorMsg && (
+            <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/25 text-red-300 text-xs flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
           
           {/* TAB 1: DIRECT FILE UPLOAD */}
           {activeTab === 'upload' && (
@@ -511,7 +544,7 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
         {/* Footer */}
         <div className="p-4 border-t border-white/[0.06] bg-[#08080A] flex items-center justify-between gap-3 shrink-0">
           <span className="text-xs text-neutral-400 font-sans truncate">
-            Foto disimpan permanen di server & browser.
+            Foto disimpan ke cloud & siap dibagikan ke klien.
           </span>
           <button
             onClick={onClose}

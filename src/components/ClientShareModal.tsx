@@ -13,7 +13,8 @@ import {
   CheckCircle2
 } from 'lucide-react';
 import { ProofingSession, DEFAULT_ADMIN_WHATSAPP } from '../types';
-import { fetchSessionDetailed, syncSessionsBackup } from '../lib/api';
+import { fetchSessionFromFirestore, upsertFullSessionInFirestore } from '../lib/firestoreDb';
+import { auth } from '../lib/firebase';
 
 interface ClientShareModalProps {
   session: ProofingSession;
@@ -40,21 +41,24 @@ export const ClientShareModal: React.FC<ClientShareModalProps> = ({
   const verifyAndSyncLink = useCallback(async () => {
     if (!session?.id) return;
     setSyncState('checking');
-    setSyncInfo('Memastikan data sesi tersinkron di server...');
+    setSyncInfo('Memastikan data sesi tersinkron di cloud...');
 
     try {
-      await syncSessionsBackup([session]);
-      const check = await fetchSessionDetailed(session.id, true);
+      let check = await fetchSessionFromFirestore(session.id, true);
+      if (check.notFound && auth.currentUser?.uid) {
+        await upsertFullSessionInFirestore(session, auth.currentUser.uid);
+        check = await fetchSessionFromFirestore(session.id, true);
+      }
       if (check.session) {
         setSyncState('synced');
-        setSyncInfo(`Tautan siap dibuka klien (${check.session.photos.length} foto tersinkron)`);
+        setSyncInfo(`Tautan cloud siap dibuka klien (${check.session.photos.length} foto tersinkron)`);
       } else {
         setSyncState('error');
-        setSyncInfo(check.errorMessage || 'Tautan belum dapat diverifikasi di server.');
+        setSyncInfo(check.errorMessage || 'Tautan belum dapat diverifikasi di cloud.');
       }
     } catch {
       setSyncState('error');
-      setSyncInfo('Gagal menyinkronkan ke server. Periksa koneksi internet Anda.');
+      setSyncInfo('Gagal menyinkronkan ke cloud. Periksa koneksi internet Anda.');
     }
   }, [session]);
 
@@ -203,7 +207,7 @@ export const ClientShareModal: React.FC<ClientShareModalProps> = ({
 
             {isDevPreviewUrl && (
               <p className="text-[11px] text-amber-300/90 leading-relaxed">
-                Catatan: Anda sedang membuka URL pratinjau pengembang (<code className="font-mono">ais-dev</code>). Untuk dikirim ke klien agar tetap aktif saat perangkat Anda mati, gunakan URL publik/Share hasil publish aplikasi.
+                Catatan: Data foto & pilihan kini tersimpan di cloud (sinkron real-time), namun untuk tautan yang tetap bisa diakses saat perangkat Anda mati, gunakan URL publik hasil Publish aplikasi.
               </p>
             )}
 
