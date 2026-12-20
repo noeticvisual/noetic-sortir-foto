@@ -26,13 +26,13 @@ export const NoteModal: React.FC<NoteModalProps> = ({
   viewMode,
   onSaveNote
 }) => {
-  if (!isOpen || !photo) return null;
-
-  const [note, setNote] = useState(photo.clientNote || '');
+  const [note, setNote] = useState(photo?.clientNote || '');
 
   useEffect(() => {
-    setNote(photo.clientNote || '');
+    setNote(photo?.clientNote || '');
   }, [photo]);
+
+  if (!isOpen || !photo) return null;
 
   const handleSave = () => {
     onSaveNote(photo.id, note);

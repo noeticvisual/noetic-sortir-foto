@@ -12,10 +12,10 @@ export const AdminPinModal: React.FC<AdminPinModalProps> = ({
   onClose,
   onSuccess
 }) => {
-  if (!isOpen) return null;
-
   const [pin, setPin] = useState('');
   const [error, setError] = useState(false);
+
+  if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

@@ -11,6 +11,7 @@ import {
   CheckCheck
 } from 'lucide-react';
 import { PhotoItem, ViewMode, WatermarkStyle } from '../types';
+import { getOptimizedDriveSources } from '../lib/driveUtils';
 import { WatermarkOverlay } from './WatermarkOverlay';
 
 interface LightboxModalProps {
@@ -52,22 +53,23 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
   watermarkStyle = 'diagonal-tiled',
   watermarkOpacity = 35
 }) => {
-  if (!isOpen || !photo) return null;
-
-  const currentIndex = photos.findIndex(p => p.id === photo.id);
-  const [localNote, setLocalNote] = useState(photo.clientNote || '');
+  const currentIndex = photo ? photos.findIndex(p => p.id === photo.id) : -1;
+  const [localNote, setLocalNote] = useState(photo?.clientNote || '');
   const [isCopied, setIsCopied] = useState(false);
   const [isSavedNoteToast, setIsSavedNoteToast] = useState(false);
   const [mobileNoteOpen, setMobileNoteOpen] = useState(false);
+  const [imgFallbackIdx, setImgFallbackIdx] = useState(0);
   const noteInputRef = useRef<HTMLTextAreaElement>(null);
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
 
   useEffect(() => {
-    setLocalNote(photo.clientNote || '');
-  }, [photo.id, photo.clientNote]);
+    setLocalNote(photo?.clientNote || '');
+    setImgFallbackIdx(0);
+  }, [photo?.id, photo?.clientNote]);
 
   const flushDirtyNote = () => {
+    if (!photo) return;
     const trimmedOriginal = photo.clientNote || '';
     if (localNote !== trimmedOriginal) {
       onSaveNote(photo.id, localNote);
@@ -81,7 +83,7 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
   };
 
   const handlePrev = () => {
-    if (photos.length <= 1) return;
+    if (!photo || photos.length <= 1) return;
     flushDirtyNote();
     if (currentIndex > 0) {
       onSelectPhoto(photos[currentIndex - 1]);
@@ -91,7 +93,7 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
   };
 
   const handleNext = () => {
-    if (photos.length <= 1) return;
+    if (!photo || photos.length <= 1) return;
     flushDirtyNote();
     if (currentIndex < photos.length - 1) {
       onSelectPhoto(photos[currentIndex + 1]);
@@ -101,13 +103,14 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
   };
 
   const handleJumpPhoto = (target: PhotoItem) => {
-    if (target.id === photo.id) return;
+    if (!photo || target.id === photo.id) return;
     flushDirtyNote();
     onSelectPhoto(target);
   };
 
   // Keyboard navigation
   useEffect(() => {
+    if (!isOpen || !photo) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (document.activeElement?.tagName === 'TEXTAREA' || document.activeElement?.tagName === 'INPUT') {
         if (e.key === 'Escape') {
@@ -136,7 +139,9 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [photo, currentIndex, photos, localNote]);
+  }, [isOpen, photo, currentIndex, photos, localNote]);
+
+  if (!isOpen || !photo) return null;
 
   const handleNoteSave = () => {
     onSaveNote(photo.id, localNote);
@@ -240,23 +245,36 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
         >
           {/* Centered Constrained Image + Watermark Wrapper */}
           <div className="relative flex items-center justify-center max-h-full max-w-full overflow-hidden rounded-md z-10">
-            <img
-              key={photo.id}
-              src={photo.fullUrl || photo.thumbnailUrl}
-              alt={photo.name}
-              referrerPolicy="no-referrer"
-              draggable={!watermarkEnabled}
-              onContextMenu={(e) => {
-                if (watermarkEnabled) e.preventDefault();
-              }}
-              className="max-h-[calc(100vh-8.5rem)] lg:max-h-[calc(100vh-5.5rem)] max-w-full w-auto h-auto object-contain select-none block"
-              onError={(e) => {
-                const target = e.target as HTMLImageElement;
-                if (target.src !== photo.thumbnailUrl) {
-                  target.src = photo.thumbnailUrl;
-                }
-              }}
-            />
+            {(() => {
+              const driveSources = getOptimizedDriveSources(photo.fullUrl || photo.thumbnailUrl, photo.thumbnailUrl);
+              const candidates = [
+                photo.fullUrl,
+                driveSources.previewUrl,
+                driveSources.proxyThumbnail,
+                photo.thumbnailUrl,
+                ...driveSources.allThumbnailSources
+              ].filter((u, idx, arr): u is string => Boolean(u) && arr.indexOf(u) === idx);
+              const activeSrc = candidates[imgFallbackIdx] || photo.thumbnailUrl || photo.fullUrl;
+
+              return (
+                <img
+                  key={`${photo.id}-${imgFallbackIdx}`}
+                  src={activeSrc}
+                  alt={photo.name}
+                  referrerPolicy="no-referrer"
+                  draggable={!watermarkEnabled}
+                  onContextMenu={(e) => {
+                    if (watermarkEnabled) e.preventDefault();
+                  }}
+                  className="max-h-[calc(100vh-8.5rem)] lg:max-h-[calc(100vh-5.5rem)] max-w-full w-auto h-auto object-contain select-none block"
+                  onError={() => {
+                    if (imgFallbackIdx < candidates.length - 1) {
+                      setImgFallbackIdx(prev => prev + 1);
+                    }
+                  }}
+                />
+              );
+            })()}
 
             <WatermarkOverlay
               enabled={watermarkEnabled}

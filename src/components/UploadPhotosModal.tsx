@@ -30,10 +30,8 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   onClose,
   onPhotosUpdated
 }) => {
-  if (!isOpen) return null;
-
   const [activeTab, setActiveTab] = useState<'upload' | 'links' | 'gas' | 'presets'>('upload');
-  
+
   // Tab 1: Local Files Upload State
   const [selectedFiles, setSelectedFiles] = useState<{ file: File; preview: string; name: string }[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -48,6 +46,8 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   const [folderId, setFolderId] = useState(session.folderId || '');
   const [isTestingGAS, setIsTestingGAS] = useState(false);
   const [gasResult, setGasResult] = useState<{ success: boolean; message: string; files?: any[] } | null>(null);
+
+  if (!isOpen) return null;
 
   // 1. Handle Local File Selection
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {

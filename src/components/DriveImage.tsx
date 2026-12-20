@@ -36,6 +36,28 @@ export const DriveImage: React.FC<DriveImageProps> = ({
   const [hasError, setHasError] = useState(false);
   const [isInView, setIsInView] = useState(priority || isAlreadyCached);
   const imgRef = useRef<HTMLDivElement>(null);
+  const imgElRef = useRef<HTMLImageElement>(null);
+
+  // Reset image state when src/originalUrl changes so fallback & error never leak across photos
+  useEffect(() => {
+    setSourceIndex(0);
+    setHasError(false);
+    const cached = globalLoadedCache.has(src) || (originalUrl ? globalLoadedCache.has(originalUrl) : false);
+    setIsLoaded(cached);
+    if (priority || cached) {
+      setIsInView(true);
+    }
+  }, [src, originalUrl, priority]);
+
+  // If browser already decoded the image before onLoad attached, reveal it immediately
+  useEffect(() => {
+    const el = imgElRef.current;
+    if (el && el.complete && el.naturalWidth > 0) {
+      setIsLoaded(true);
+      globalLoadedCache.add(currentUrl);
+      globalLoadedCache.add(src);
+    }
+  }, [currentUrl, src, isInView]);
 
   // Lazy loading observer for viewport visibility
   useEffect(() => {
@@ -82,6 +104,7 @@ export const DriveImage: React.FC<DriveImageProps> = ({
       {/* Actual Image */}
       {(isInView || isAlreadyCached || priority) && !hasError && (
         <img
+          ref={imgElRef}
           src={currentUrl}
           alt={alt}
           referrerPolicy="no-referrer"

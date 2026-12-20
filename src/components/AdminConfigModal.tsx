@@ -39,8 +39,6 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   onSaveConfig,
   onLoadPhotos
 }) => {
-  if (!isOpen) return null;
-
   const [activeTab, setActiveTab] = useState<'general' | 'gas' | 'presets'>('general');
   const [title, setTitle] = useState(session.title);
   const [clientName, setClientName] = useState(session.clientName);
@@ -52,12 +50,14 @@ export const AdminConfigModal: React.FC<AdminConfigModalProps> = ({
   const [folderId, setFolderId] = useState(session.folderId || '');
   const [gasUrl, setGasUrl] = useState(session.gasUrl || '');
   const [watermarkEnabled, setWatermarkEnabled] = useState(Boolean(session.watermarkEnabled));
-  
+
   const [isSaving, setIsSaving] = useState(false);
   const [isTestingGAS, setIsTestingGAS] = useState(false);
   const [gasTestResult, setGasTestResult] = useState<{ success: boolean; message: string; files?: any[] } | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedClientLink, setCopiedClientLink] = useState(false);
+
+  if (!isOpen) return null;
 
   // Helper to extract folderId from full drive URL if pasted
   const handleFolderIdChange = (val: string) => {
