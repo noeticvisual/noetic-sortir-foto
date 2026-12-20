@@ -1,0 +1,379 @@
+[
+  {
+    "id": "session-1791365994111",
+    "title": "Sesi Foto Budi & Maya",
+    "clientName": "Budi & Maya",
+    "clientEmail": "",
+    "clientPhone": "081299887766",
+    "adminPhone": "089504693849",
+    "folderId": "",
+    "gasUrl": "",
+    "targetQuota": 25,
+    "status": "active",
+    "createdAt": "2026-10-07T09:39:54.111Z",
+    "updatedAt": "2026-10-07T09:39:54.111Z",
+    "photos": [
+      {
+        "id": "photo-1-1791365994111",
+        "name": "WED_0012_Prewedding_Sunset.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=2000&q=90",
+        "size": "8.4 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": "",
+        "selectedAt": "2026-10-07T05:39:29.361Z"
+      },
+      {
+        "id": "photo-2-1791365994111",
+        "name": "WED_0019_Akad_Cincin.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=2000&q=90",
+        "size": "7.9 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": "",
+        "selectedAt": "2026-10-07T06:39:29.361Z"
+      },
+      {
+        "id": "photo-3-1791365994111",
+        "name": "WED_0034_Resepsi_Pelaminan.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=2000&q=90",
+        "size": "9.1 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": "",
+        "selectedAt": "2026-10-07T07:39:29.361Z"
+      },
+      {
+        "id": "photo-4-1791365994111",
+        "name": "WED_0045_Tatap_Mata.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=2000&q=90",
+        "size": "8.7 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": ""
+      },
+      {
+        "id": "photo-5-1791365994111",
+        "name": "WED_0058_Senyum_Bahagia.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1591604466107-ec97de577aff?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1591604466107-ec97de577aff?auto=format&fit=crop&w=2000&q=90",
+        "size": "8.2 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": "",
+        "selectedAt": "2026-10-07T08:39:29.361Z"
+      },
+      {
+        "id": "photo-6-1791365994111",
+        "name": "WED_0072_Gaun_Pengantin.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1544078751-58fee2d8a03b?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1544078751-58fee2d8a03b?auto=format&fit=crop&w=2000&q=90",
+        "size": "10.4 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": ""
+      },
+      {
+        "id": "photo-7-1791365994111",
+        "name": "WED_0083_Keluarga_Inti.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=2000&q=90",
+        "size": "9.8 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": "",
+        "selectedAt": "2026-10-07T09:39:29.361Z"
+      },
+      {
+        "id": "photo-8-1791365994111",
+        "name": "WED_0099_Detail_Dekorasi.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=2000&q=90",
+        "size": "7.1 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": ""
+      },
+      {
+        "id": "photo-9-1791365994111",
+        "name": "WED_0114_First_Dance.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1509927083803-4bd519298ac4?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1509927083803-4bd519298ac4?auto=format&fit=crop&w=2000&q=90",
+        "size": "8.9 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": "",
+        "selectedAt": "2026-10-07T09:39:29.361Z"
+      },
+      {
+        "id": "photo-10-1791365994112",
+        "name": "WED_0128_Lempar_Bunga.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=2000&q=90",
+        "size": "8.3 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": ""
+      },
+      {
+        "id": "photo-11-1791365994112",
+        "name": "WED_0142_Romantic_Walk.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=2000&q=90",
+        "size": "9.5 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": "",
+        "selectedAt": "2026-10-07T09:39:29.361Z"
+      },
+      {
+        "id": "photo-12-1791365994112",
+        "name": "WED_0155_Tawa_Ceria.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1515934751635-c81c6bc9a2d8?auto=format&fit=crop&w=2000&q=90",
+        "size": "8.0 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": ""
+      }
+    ]
+  },
+  {
+    "id": "session-demo-wedding",
+    "title": "The Wedding of Dinda & Reza",
+    "clientName": "Dinda & Reza",
+    "clientEmail": "dinda.reza@gmail.com",
+    "clientPhone": "081234567890",
+    "adminPhone": "089504693849",
+    "folderId": "1A2B3C4D5E6F7G8H9I0J",
+    "gasUrl": "https://script.google.com/macros/s/AKfycbz_example_gas_script_url/exec",
+    "targetQuota": 20,
+    "maxQuota": 25,
+    "status": "active",
+    "createdAt": "2026-10-05T08:24:11.982Z",
+    "updatedAt": "2026-10-08T09:15:07.155Z",
+    "photos": [
+      {
+        "id": "photo-1",
+        "name": "WED_0012_Prewedding_Sunset.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=2000&q=90",
+        "size": "8.4 MB",
+        "selected": true,
+        "favorite": true,
+        "clientNote": "Suka banget pencahayaannya, tolong crop sedikit lebih rapat ke tengah.",
+        "selectedAt": "2026-10-07T04:23:55.300Z"
+      },
+      {
+        "id": "photo-2",
+        "name": "WED_0019_Akad_Cincin.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1511285560929-80b456fea0bc?auto=format&fit=crop&w=2000&q=90",
+        "size": "7.9 MB",
+        "selected": true,
+        "favorite": false,
+        "clientNote": "Fokus ke cincin & ekspresi senyum.",
+        "selectedAt": "2026-10-07T05:23:55.300Z"
+      },
+      {
+        "id": "photo-3",
+        "name": "WED_0034_Resepsi_Pelaminan.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1583939003579-730e3918a45a?auto=format&fit=crop&w=2000&q=90",
+        "size": "9.1 MB",
+        "selected": true,
+        "favorite": true,
+        "clientNote": "Bagus untuk cover album bagian dalam.",
+        "selectedAt": "2026-10-07T06:23:55.300Z"
+      },
+      {
+        "id": "photo-4",
+        "name": "WED_0045_Tatap_Mata.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1606800052052-a08af7148866?auto=format&fit=crop&w=2000&q=90",
+        "size": "8.7 MB",
+        "selected": true,
+        "favorite": false,
+        "clientNote": "Tolong jadikan hitam putih",
+        "selectedAt": "2026-10-07T08:25:42.999Z"
+      },
+      {
+        "id": "photo-5",
+        "name": "WED_0058_Senyum_Bahagia.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1591604466107-ec97de577aff?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1591604466107-ec97de577aff?auto=format&fit=crop&w=2000&q=90",
+        "size": "8.2 MB",
+        "selected": true,
+        "favorite": false,
+        "clientNote": "Tolong hilangkan sedikit pantulan flash di dahi.",
+        "selectedAt": "2026-10-07T07:23:55.300Z"
+      },
+      {
+        "id": "photo-6",
+        "name": "WED_0072_Gaun_Pengantin.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1544078751-58fee2d8a03b?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1544078751-58fee2d8a03b?auto=format&fit=crop&w=2000&q=90",
+        "size": "10.4 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": ""
+      },
+      {
+        "id": "photo-7",
+        "name": "WED_0083_Keluarga_Inti.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=2000&q=90",
+        "size": "9.8 MB",
+        "selected": true,
+        "favorite": false,
+        "clientNote": "Wajib masuk album utama cetak 20R.",
+        "selectedAt": "2026-10-07T08:23:55.300Z"
+      },
+      {
+        "id": "photo-8",
+        "name": "WED_0099_Detail_Dekorasi.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1532712938310-34cb3982ef74?auto=format&fit=crop&w=2000&q=90",
+        "size": "7.1 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": ""
+      },
+      {
+        "id": "test-1",
+        "name": "TEST_01.JPG",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1519741497674-611481863552",
+        "fullUrl": "https://images.unsplash.com/photo-1519741497674-611481863552",
+        "selected": false,
+        "favorite": false,
+        "clientNote": ""
+      }
+    ]
+  },
+  {
+    "id": "session-sarah-dimas",
+    "title": "Prewedding Casual & Beach",
+    "clientName": "Sarah & Dimas",
+    "clientEmail": "sarah.dimas@gmail.com",
+    "clientPhone": "087712345678",
+    "adminPhone": "089504693849",
+    "folderId": "1B2C3D4E5F6G7H8I9J0K",
+    "gasUrl": "",
+    "targetQuota": 15,
+    "maxQuota": 20,
+    "status": "submitted",
+    "clientNoteGeneral": "Foto sunset pantai tolong dibuat lebih hangat ya Mas, terima kasih!",
+    "submittedAt": "2026-10-06T15:30:00.000Z",
+    "createdAt": "2026-10-04T10:00:00.000Z",
+    "updatedAt": "2026-10-06T15:30:00.000Z",
+    "photos": [
+      {
+        "id": "pre-1",
+        "name": "PRE_01_Pantai_Sunset.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=2000&q=90",
+        "size": "7.5 MB",
+        "selected": true,
+        "favorite": true,
+        "clientNote": "Tone langit jingga tolong dipertahankan",
+        "selectedAt": "2026-10-06T14:10:00.000Z"
+      },
+      {
+        "id": "pre-2",
+        "name": "PRE_02_Jalan_Santai.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1465495976277-4387d4b0b4c6?auto=format&fit=crop&w=2000&q=90",
+        "size": "8.3 MB",
+        "selected": true,
+        "favorite": true,
+        "clientNote": "Suka candidnya",
+        "selectedAt": "2026-10-06T14:12:00.000Z"
+      },
+      {
+        "id": "pre-3",
+        "name": "PRE_03_Cafe_Tertawa.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=2000&q=90",
+        "size": "6.9 MB",
+        "selected": true,
+        "favorite": false,
+        "clientNote": "Bagus untuk kolase tengah",
+        "selectedAt": "2026-10-06T14:15:00.000Z"
+      },
+      {
+        "id": "pre-4",
+        "name": "PRE_04_Mobil_Klasik.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1511795409834-ef04bbd61622?auto=format&fit=crop&w=2000&q=90",
+        "size": "9.0 MB",
+        "selected": true,
+        "favorite": true,
+        "clientNote": "Nuansa vintage cinematic 90-an",
+        "selectedAt": "2026-10-06T14:18:00.000Z"
+      }
+    ]
+  },
+  {
+    "id": "session-anisa-wisuda",
+    "title": "Wisuda Sarjana & Studio Portrait",
+    "clientName": "Anisa Rahmawati",
+    "clientEmail": "anisa.rahma@gmail.com",
+    "clientPhone": "085811223344",
+    "adminPhone": "089504693849",
+    "folderId": "1C2D3E4F5G6H7I8J9K0L",
+    "gasUrl": "",
+    "targetQuota": 10,
+    "maxQuota": 12,
+    "status": "active",
+    "createdAt": "2026-10-06T09:00:00.000Z",
+    "updatedAt": "2026-10-07T07:15:00.000Z",
+    "photos": [
+      {
+        "id": "grad-1",
+        "name": "GRAD_01_Toga_Senyum.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=2000&q=90",
+        "size": "6.5 MB",
+        "selected": true,
+        "favorite": true,
+        "clientNote": "Foto ijazah dan selempang cumlaude",
+        "selectedAt": "2026-10-07T07:10:00.000Z"
+      },
+      {
+        "id": "grad-2",
+        "name": "GRAD_02_Studio_Bersama_Ortu.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=2000&q=90",
+        "size": "7.8 MB",
+        "selected": true,
+        "favorite": true,
+        "clientNote": "Foto keluarga cetak bingkai 16R",
+        "selectedAt": "2026-10-07T07:12:00.000Z"
+      },
+      {
+        "id": "grad-3",
+        "name": "GRAD_03_Lempar_Topi.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=2000&q=90",
+        "size": "8.1 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": ""
+      },
+      {
+        "id": "grad-4",
+        "name": "GRAD_04_Medali_Cumlaude.jpg",
+        "thumbnailUrl": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=800&q=80",
+        "fullUrl": "https://images.unsplash.com/photo-1507679799987-c73779587ccf?auto=format&fit=crop&w=2000&q=90",
+        "size": "7.2 MB",
+        "selected": false,
+        "favorite": false,
+        "clientNote": ""
+      }
+    ]
+  }
+]

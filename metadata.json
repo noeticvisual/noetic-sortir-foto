@@ -1,0 +1,6 @@
+{
+  "name": "FotoProof - Studio Sortir Foto & Proofing Klien",
+  "description": "Aplikasi web sortir dan proofing foto profesional untuk fotografer dan klien dengan integrasi Google Drive & Apps Script, dashboard terpisah untuk admin dan klien, serta sinkronisasi pilihan foto & catatan secara real-time.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
