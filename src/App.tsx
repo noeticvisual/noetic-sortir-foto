@@ -19,7 +19,8 @@ import {
   PhotoItem, 
   FilterCategory, 
   SortOption, 
-  ViewMode 
+  ViewMode,
+  GalleryLayoutMode
 } from './types';
 import { 
   getStoredSessions, 
@@ -49,6 +50,9 @@ import { ClientManagerModal } from './components/ClientManagerModal';
 import { CreateClientModal } from './components/CreateClientModal';
 import { UploadPhotosModal } from './components/UploadPhotosModal';
 import { WatermarkModal } from './components/WatermarkModal';
+import { ClientEditorialHero } from './components/ClientEditorialHero';
+import { EditorialGallery } from './components/EditorialGallery';
+import { AlbumBookView } from './components/AlbumBookView';
 import { 
   Camera, 
   CheckCircle2, 
@@ -101,8 +105,19 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [currentSort, setCurrentSort] = useState<SortOption>('default');
   const [gridDensity, setGridDensity] = useState<'normal' | 'compact' | 'large'>('normal');
+  const [galleryLayoutMode, setGalleryLayoutMode] = useState<GalleryLayoutMode>(
+    initialMode === 'client' ? 'editorial' : 'grid'
+  );
+  const [isAlbumOpen, setIsAlbumOpen] = useState(false);
+  const [albumStartPhotoId, setAlbumStartPhotoId] = useState<string | null>(null);
   const [visibleLimit, setVisibleLimit] = useState(36);
   const loadMoreSentinelRef = useRef<HTMLDivElement>(null);
+  const galleryStartRef = useRef<HTMLDivElement>(null);
+
+  const openAlbumAt = useCallback((photoId?: string | null) => {
+    setAlbumStartPhotoId(photoId || null);
+    setIsAlbumOpen(true);
+  }, []);
 
   // Reset pagination limit when filter or search changes
   useEffect(() => {
@@ -486,6 +501,8 @@ export default function App() {
   const handleSelectSession = async (id: string) => {
     setIsLoading(true);
     setActiveSessionId(id);
+    setCurrentFilter('all');
+    setSearchQuery('');
     try {
       const sessionData = await fetchSession(id, viewMode === 'client');
       if (sessionData) {
@@ -743,10 +760,10 @@ export default function App() {
   const handleLoadPhotos = async (photos: PhotoItem[], append = false) => {
     if (!currentSession) return;
     const optimized = photos.map(p => {
-      const sources = getOptimizedDriveSources(p.thumbnailUrl || p.id, p.fullUrl);
+      const sources = getOptimizedDriveSources(p.thumbnailUrl || p.fullUrl, p.fullUrl);
       return {
         ...p,
-        thumbnailUrl: sources.thumbnailUrl || p.thumbnailUrl,
+        thumbnailUrl: sources.thumbnailUrl || p.thumbnailUrl || p.fullUrl,
         fullUrl: sources.fullUrl || p.fullUrl || p.thumbnailUrl
       };
     });
@@ -1012,6 +1029,7 @@ export default function App() {
             onOpenClientShare={() => setIsClientShareOpen(true)}
             onSwitchToClient={() => {
               setViewMode('client');
+              setGalleryLayoutMode('editorial');
               const url = new URL(window.location.href);
               url.searchParams.set('mode', 'client');
               window.history.replaceState({}, '', url.toString());
@@ -1031,6 +1049,20 @@ export default function App() {
         )
       )}
 
+      {/* EDITORIAL OPENING COVER (Client Mode when browsing all photos) */}
+      {currentSession && viewMode === 'client' && currentSession.photos.length > 0 && currentFilter === 'all' && !searchQuery.trim() && (
+        <ClientEditorialHero
+          session={currentSession}
+          onOpenAlbum={() => openAlbumAt(null)}
+          onScrollToGallery={() => {
+            galleryStartRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }}
+        />
+      )}
+
+      {/* Scroll anchor keeps FilterBar a direct child of the page wrapper so sticky stays pinned while scrolling */}
+      <div ref={galleryStartRef} className="h-0 scroll-mt-1" />
+
       {/* STICKY FILTER & SEARCH BAR */}
       {currentSession && (
         <FilterBar
@@ -1042,6 +1074,12 @@ export default function App() {
           onSortChange={setCurrentSort}
           gridDensity={gridDensity}
           onGridDensityChange={setGridDensity}
+          layoutMode={galleryLayoutMode}
+          onLayoutModeChange={(mode) => {
+            setGalleryLayoutMode(mode);
+            setIsAlbumOpen(false);
+          }}
+          onOpenAlbum={() => openAlbumAt(null)}
           counts={counts}
           viewMode={viewMode}
           onSelectAll={handleSelectAll}
@@ -1141,24 +1179,39 @@ export default function App() {
               </div>
             )}
 
-            <div className={`grid ${gridClasses}`}>
-              {displayedPhotos.map((photo, idx) => (
-                <PhotoCard
-                  key={photo.id}
-                  photo={photo}
-                  viewMode={viewMode}
-                  onToggleSelect={handleToggleSelect}
-                  onToggleFavorite={handleToggleFavorite}
-                  onOpenNotes={(p) => setActivePhotoNote(p)}
-                  onOpenLightbox={(p) => setActivePhotoLightbox(p)}
-                  index={idx}
-                  watermarkEnabled={Boolean(currentSession?.watermarkEnabled)}
-                  watermarkText={currentSession?.watermarkText || 'noetic.visual'}
-                  watermarkStyle={currentSession?.watermarkStyle || 'diagonal-tiled'}
-                  watermarkOpacity={currentSession?.watermarkOpacity ?? 35}
-                />
-              ))}
-            </div>
+            {galleryLayoutMode === 'editorial' ? (
+              <EditorialGallery
+                photos={displayedPhotos}
+                onToggleSelect={handleToggleSelect}
+                onToggleFavorite={handleToggleFavorite}
+                onOpenNotes={(p) => setActivePhotoNote(p)}
+                onOpenLightbox={(p) => setActivePhotoLightbox(p)}
+                onOpenAlbumAt={(photoId) => openAlbumAt(photoId)}
+                watermarkEnabled={Boolean(currentSession?.watermarkEnabled)}
+                watermarkText={currentSession?.watermarkText || 'noetic.visual'}
+                watermarkStyle={currentSession?.watermarkStyle || 'diagonal-tiled'}
+                watermarkOpacity={currentSession?.watermarkOpacity ?? 35}
+              />
+            ) : (
+              <div className={`grid ${gridClasses}`}>
+                {displayedPhotos.map((photo, idx) => (
+                  <PhotoCard
+                    key={photo.id}
+                    photo={photo}
+                    viewMode={viewMode}
+                    onToggleSelect={handleToggleSelect}
+                    onToggleFavorite={handleToggleFavorite}
+                    onOpenNotes={(p) => setActivePhotoNote(p)}
+                    onOpenLightbox={(p) => setActivePhotoLightbox(p)}
+                    index={idx}
+                    watermarkEnabled={Boolean(currentSession?.watermarkEnabled)}
+                    watermarkText={currentSession?.watermarkText || 'noetic.visual'}
+                    watermarkStyle={currentSession?.watermarkStyle || 'diagonal-tiled'}
+                    watermarkOpacity={currentSession?.watermarkOpacity ?? 35}
+                  />
+                ))}
+              </div>
+            )}
 
             {/* Load More Controls if folder has many photos */}
             {visibleLimit < filteredAndSortedPhotos.length && (
@@ -1185,8 +1238,8 @@ export default function App() {
         )}
       </main>
 
-      {/* STUDIO COMMAND BAR: CLIENT STICKY FLOATING BOTTOM BAR */}
-      {currentSession && viewMode === 'client' && currentSession.photos.length > 0 && (
+      {/* STUDIO COMMAND BAR: CLIENT STICKY FLOATING BOTTOM BAR (hidden during Album Book view to prevent overlapping bars) */}
+      {currentSession && viewMode === 'client' && currentSession.photos.length > 0 && !isAlbumOpen && (
         <ClientFloatingBar
           session={currentSession}
           onSubmit={() => setIsSubmitModalOpen(true)}
@@ -1194,6 +1247,31 @@ export default function App() {
           onFilterNotes={() => setCurrentFilter('notes')}
           isAutoSaving={isAutoSaving}
           syncPendingCount={syncPendingCount}
+        />
+      )}
+
+      {/* INTERACTIVE ALBUM BOOK / SPREAD VIEW */}
+      {currentSession && (
+        <AlbumBookView
+          isOpen={isAlbumOpen}
+          session={currentSession}
+          photos={filteredAndSortedPhotos.length > 0 ? filteredAndSortedPhotos : currentSession.photos}
+          initialPhotoId={albumStartPhotoId}
+          viewMode={viewMode}
+          onClose={() => {
+            setIsAlbumOpen(false);
+            setAlbumStartPhotoId(null);
+          }}
+          onToggleSelect={handleToggleSelect}
+          onToggleFavorite={handleToggleFavorite}
+          onOpenNotes={(p) => setActivePhotoNote(p)}
+          onOpenLightbox={(p) => setActivePhotoLightbox(p)}
+          onSubmitSelection={() => setIsSubmitModalOpen(true)}
+          watermarkEnabled={Boolean(currentSession?.watermarkEnabled)}
+          watermarkText={currentSession?.watermarkText || 'noetic.visual'}
+          watermarkStyle={currentSession?.watermarkStyle || 'diagonal-tiled'}
+          watermarkOpacity={currentSession?.watermarkOpacity ?? 35}
+          disableKeyboard={Boolean(activePhotoLightbox || activePhotoNote || isSubmitModalOpen)}
         />
       )}
 

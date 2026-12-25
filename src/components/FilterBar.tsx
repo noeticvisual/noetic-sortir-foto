@@ -8,9 +8,11 @@ import {
   Grid2X2,
   LayoutGrid,
   ArrowUpDown,
-  X
+  X,
+  BookOpen,
+  LayoutList
 } from 'lucide-react';
-import { FilterCategory, SortOption, ViewMode } from '../types';
+import { FilterCategory, SortOption, ViewMode, GalleryLayoutMode } from '../types';
 
 interface FilterBarProps {
   currentFilter: FilterCategory;
@@ -21,6 +23,9 @@ interface FilterBarProps {
   onSortChange: (sort: SortOption) => void;
   gridDensity: 'normal' | 'compact' | 'large';
   onGridDensityChange: (density: 'normal' | 'compact' | 'large') => void;
+  layoutMode: GalleryLayoutMode;
+  onLayoutModeChange: (mode: 'editorial' | 'grid') => void;
+  onOpenAlbum: () => void;
   counts: {
     all: number;
     selected: number;
@@ -42,6 +47,9 @@ export const FilterBar: React.FC<FilterBarProps> = ({
   onSortChange,
   gridDensity,
   onGridDensityChange,
+  layoutMode,
+  onLayoutModeChange,
+  onOpenAlbum,
   counts,
   viewMode,
   onSelectAll,
@@ -142,6 +150,31 @@ export const FilterBar: React.FC<FilterBarProps> = ({
           <div className="flex md:hidden items-center gap-1.5 shrink-0">
             <button
               type="button"
+              onClick={onOpenAlbum}
+              className="px-2.5 py-2 rounded-lg bg-[#C5A059]/15 border border-[#C5A059]/40 text-[#C5A059] flex items-center gap-1 text-[11px] font-medium whitespace-nowrap shrink-0 transition-studio"
+              title="Buka tampilan Buku Album"
+              aria-label="Buka mode album"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>Album</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onLayoutModeChange(layoutMode === 'editorial' ? 'grid' : 'editorial')}
+              className="px-2 py-2 rounded-lg bg-[#111114] border border-white/[0.08] text-neutral-200 flex items-center gap-1 text-[11px] whitespace-nowrap shrink-0 transition-studio"
+              title={layoutMode === 'editorial' ? 'Ubah ke tampilan Grid rapat' : 'Ubah ke tampilan Editorial'}
+              aria-label="Ganti tata letak galeri"
+            >
+              {layoutMode === 'editorial' ? (
+                <Grid3X3 className="w-3.5 h-3.5 text-[#C5A059]" />
+              ) : (
+                <LayoutList className="w-3.5 h-3.5 text-[#C5A059]" />
+              )}
+            </button>
+
+            <button
+              type="button"
               onClick={() => setMobileToolsOpen(prev => !prev)}
               className={`p-2 rounded-lg border transition-studio ${
                 showMobileDrawer
@@ -154,29 +187,31 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               <Search className="w-4 h-4" />
             </button>
 
-            <button
-              type="button"
-              onClick={cycleMobileDensity}
-              className="px-2 py-2 rounded-lg bg-[#111114] border border-white/[0.08] text-[#C5A059] flex items-center gap-1 text-[11px] font-mono tabular-nums whitespace-nowrap shrink-0 transition-studio"
-              title="Ubah jumlah kolom foto di layar"
-            >
-              {gridDensity === 'compact' ? (
-                <>
-                  <LayoutGrid className="w-3.5 h-3.5" />
-                  <span>3x</span>
-                </>
-              ) : gridDensity === 'large' ? (
-                <>
-                  <Grid2X2 className="w-3.5 h-3.5" />
-                  <span>1x</span>
-                </>
-              ) : (
-                <>
-                  <Grid3X3 className="w-3.5 h-3.5" />
-                  <span>2x</span>
-                </>
-              )}
-            </button>
+            {layoutMode === 'grid' && (
+              <button
+                type="button"
+                onClick={cycleMobileDensity}
+                className="px-2 py-2 rounded-lg bg-[#111114] border border-white/[0.08] text-[#C5A059] flex items-center gap-1 text-[11px] font-mono tabular-nums whitespace-nowrap shrink-0 transition-studio"
+                title="Ubah jumlah kolom foto di layar"
+              >
+                {gridDensity === 'compact' ? (
+                  <>
+                    <LayoutGrid className="w-3.5 h-3.5" />
+                    <span>3x</span>
+                  </>
+                ) : gridDensity === 'large' ? (
+                  <>
+                    <Grid2X2 className="w-3.5 h-3.5" />
+                    <span>1x</span>
+                  </>
+                ) : (
+                  <>
+                    <Grid3X3 className="w-3.5 h-3.5" />
+                    <span>2x</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
 
           {/* Desktop Controls (md+) */}
@@ -217,42 +252,83 @@ export const FilterBar: React.FC<FilterBarProps> = ({
               <ArrowUpDown className="w-3 h-3 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-neutral-500" />
             </div>
 
-            {/* Grid Density Controls */}
-            <div className="flex items-center gap-0.5 bg-[#111114] border border-white/[0.08] p-0.5 rounded-lg">
+            {/* Layout Mode Switcher: Editorial | Grid | Album */}
+            <div className="flex items-center gap-0.5 bg-[#111114] border border-white/[0.08] p-0.5 rounded-lg shrink-0">
               <button
-                onClick={() => onGridDensityChange('large')}
-                className={`p-1.5 rounded-md transition-studio ${
-                  gridDensity === 'large'
-                    ? 'bg-white/[0.08] text-[#C5A059]'
-                    : 'text-neutral-500 hover:text-white'
+                type="button"
+                onClick={() => onLayoutModeChange('editorial')}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-studio whitespace-nowrap ${
+                  layoutMode === 'editorial'
+                    ? 'bg-white/[0.09] text-[#C5A059]'
+                    : 'text-neutral-400 hover:text-white'
                 }`}
-                title="Tampilan Besar"
+                title="Tata letak majalah editorial mengikuti rasio asli foto"
               >
-                <Grid2X2 className="w-3.5 h-3.5" />
+                <LayoutList className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline">Editorial</span>
               </button>
               <button
-                onClick={() => onGridDensityChange('normal')}
-                className={`p-1.5 rounded-md transition-studio ${
-                  gridDensity === 'normal'
-                    ? 'bg-white/[0.08] text-[#C5A059]'
-                    : 'text-neutral-500 hover:text-white'
+                type="button"
+                onClick={() => onLayoutModeChange('grid')}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-studio whitespace-nowrap ${
+                  layoutMode === 'grid'
+                    ? 'bg-white/[0.09] text-[#C5A059]'
+                    : 'text-neutral-400 hover:text-white'
                 }`}
-                title="Tampilan Standar"
+                title="Tata letak grid rapi untuk kurasi cepat"
               >
                 <Grid3X3 className="w-3.5 h-3.5" />
+                <span className="hidden xl:inline">Grid</span>
               </button>
               <button
-                onClick={() => onGridDensityChange('compact')}
-                className={`p-1.5 rounded-md transition-studio ${
-                  gridDensity === 'compact'
-                    ? 'bg-white/[0.08] text-[#C5A059]'
-                    : 'text-neutral-500 hover:text-white'
-                }`}
-                title="Tampilan Rapat"
+                type="button"
+                onClick={onOpenAlbum}
+                className="px-2.5 py-1.5 rounded-md text-xs font-medium inline-flex items-center gap-1 text-[#C5A059] hover:bg-[#C5A059]/15 transition-studio whitespace-nowrap"
+                title="Buka pengalaman membalik halaman seperti buku album"
               >
-                <LayoutGrid className="w-3.5 h-3.5" />
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>Album</span>
               </button>
             </div>
+
+            {/* Grid Density Controls (shown only in Grid layout) */}
+            {layoutMode === 'grid' && (
+              <div className="flex items-center gap-0.5 bg-[#111114] border border-white/[0.08] p-0.5 rounded-lg">
+                <button
+                  onClick={() => onGridDensityChange('large')}
+                  className={`p-1.5 rounded-md transition-studio ${
+                    gridDensity === 'large'
+                      ? 'bg-white/[0.08] text-[#C5A059]'
+                      : 'text-neutral-500 hover:text-white'
+                  }`}
+                  title="Tampilan Besar"
+                >
+                  <Grid2X2 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => onGridDensityChange('normal')}
+                  className={`p-1.5 rounded-md transition-studio ${
+                    gridDensity === 'normal'
+                      ? 'bg-white/[0.08] text-[#C5A059]'
+                      : 'text-neutral-500 hover:text-white'
+                  }`}
+                  title="Tampilan Standar"
+                >
+                  <Grid3X3 className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  onClick={() => onGridDensityChange('compact')}
+                  className={`p-1.5 rounded-md transition-studio ${
+                    gridDensity === 'compact'
+                      ? 'bg-white/[0.08] text-[#C5A059]'
+                      : 'text-neutral-500 hover:text-white'
+                  }`}
+                  title="Tampilan Rapat"
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
 
             {/* Admin Batch Actions */}
             {viewMode === 'admin' && onSelectAll && onClearAll && (

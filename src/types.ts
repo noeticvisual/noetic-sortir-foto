@@ -69,6 +69,7 @@ export const DEFAULT_ADMIN_WHATSAPP = '089504693849';
 export type FilterCategory = 'all' | 'selected' | 'notes' | 'favorite' | 'unselected';
 export type SortOption = 'default' | 'name-asc' | 'name-desc' | 'selected-first' | 'notes-first';
 export type ViewMode = 'admin' | 'client';
+export type GalleryLayoutMode = 'editorial' | 'grid' | 'album';
 
 export const GOOGLE_APPS_SCRIPT_TEMPLATE = `/**
  * Google Apps Script (GAS) untuk FotoProof

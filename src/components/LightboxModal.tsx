@@ -420,6 +420,13 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
                     src={p.thumbnailUrl}
                     alt=""
                     referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      const fallback = getOptimizedDriveSources(p.thumbnailUrl, p.fullUrl).proxyThumbnail;
+                      if (fallback && e.currentTarget.src !== fallback && !e.currentTarget.dataset.retried) {
+                        e.currentTarget.dataset.retried = '1';
+                        e.currentTarget.src = fallback;
+                      }
+                    }}
                     className="w-full h-full object-cover"
                   />
                 </button>
@@ -625,6 +632,13 @@ export const LightboxModal: React.FC<LightboxModalProps> = ({
                     alt=""
                     referrerPolicy="no-referrer"
                     draggable={!watermarkEnabled}
+                    onError={(e) => {
+                      const fallback = getOptimizedDriveSources(p.thumbnailUrl, p.fullUrl).proxyThumbnail;
+                      if (fallback && e.currentTarget.src !== fallback && !e.currentTarget.dataset.retried) {
+                        e.currentTarget.dataset.retried = '1';
+                        e.currentTarget.src = fallback;
+                      }
+                    }}
                     className="w-full h-full object-cover"
                   />
                 </button>

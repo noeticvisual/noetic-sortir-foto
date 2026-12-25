@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { PhotoItem, ProofingSession } from '../types';
 import { PRESET_ALBUMS } from '../data/presets';
-import { uploadPhotoFiles, importPhotoLinks, fetchPhotosFromGAS } from '../lib/api';
+import { uploadPhotoFiles, updateSessionPhotos, importPhotoLinks, fetchPhotosFromGAS } from '../lib/api';
 import { getOptimizedDriveSources } from '../lib/driveUtils';
 
 interface UploadPhotosModalProps {
@@ -46,6 +46,7 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   const [folderId, setFolderId] = useState(session.folderId || '');
   const [isTestingGAS, setIsTestingGAS] = useState(false);
   const [gasResult, setGasResult] = useState<{ success: boolean; message: string; files?: any[] } | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   if (!isOpen) return null;
 
@@ -61,6 +62,7 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
     });
 
     setSelectedFiles((prev) => [...prev, ...newEntries]);
+    setFeedback(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -75,11 +77,12 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   const handleUploadFiles = async () => {
     if (selectedFiles.length === 0) return;
     setIsUploading(true);
+    setFeedback(null);
 
     try {
       // Read files as base64
       const fileDataPromises = selectedFiles.map((item) => {
-        return new Promise<{ name: string; data: string; size?: string }>((resolve) => {
+        return new Promise<{ name: string; data: string; size?: string }>((resolve, reject) => {
           const reader = new FileReader();
           reader.onload = () => {
             resolve({
@@ -88,6 +91,7 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
               size: `${(item.file.size / (1024 * 1024)).toFixed(1)} MB`
             });
           };
+          reader.onerror = () => reject(new Error(`Gagal membaca file ${item.name}`));
           reader.readAsDataURL(item.file);
         });
       });
@@ -95,11 +99,11 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
       const fileData = await Promise.all(fileDataPromises);
       const updated = await uploadPhotoFiles(session.id, fileData, true);
       onPhotosUpdated(updated);
+      selectedFiles.forEach((item) => URL.revokeObjectURL(item.preview));
       setSelectedFiles([]);
-      alert(`Berhasil mengunggah ${fileData.length} foto ke sesi!`);
       onClose();
     } catch (err: any) {
-      alert('Gagal mengunggah foto: ' + err.message);
+      setFeedback({ type: 'error', message: 'Gagal mengunggah foto: ' + (err?.message || 'Terjadi kesalahan') });
     } finally {
       setIsUploading(false);
     }
@@ -108,11 +112,12 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   // 2. Handle Paste Links Import
   const handleImportLinks = async () => {
     if (!linksText.trim()) {
-      alert('Silakan tempel link foto atau link Google Drive terlebih dahulu!');
+      setFeedback({ type: 'error', message: 'Silakan tempel link foto atau link Google Drive terlebih dahulu.' });
       return;
     }
 
     setIsImportingLinks(true);
+    setFeedback(null);
     try {
       const lines = linksText
         .split(/[\n,]+/)
@@ -122,10 +127,9 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
       const updated = await importPhotoLinks(session.id, lines, true);
       onPhotosUpdated(updated);
       setLinksText('');
-      alert(`Berhasil mengimpor foto ke sesi!`);
       onClose();
     } catch (err: any) {
-      alert('Gagal mengimpor link: ' + err.message);
+      setFeedback({ type: 'error', message: 'Gagal mengimpor link: ' + (err?.message || 'Terjadi kesalahan') });
     } finally {
       setIsImportingLinks(false);
     }
@@ -134,12 +138,13 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   // 3. Handle GAS Fetch
   const handleFetchGAS = async () => {
     if (!gasUrl.trim()) {
-      alert('Masukkan URL Google Apps Script Web App terlebih dahulu!');
+      setFeedback({ type: 'error', message: 'Masukkan URL Google Apps Script Web App terlebih dahulu.' });
       return;
     }
 
     setIsTestingGAS(true);
     setGasResult(null);
+    setFeedback(null);
 
     try {
       const result = await fetchPhotosFromGAS(gasUrl, folderId);
@@ -167,13 +172,14 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
 
   const handleApplyGAS = async () => {
     if (!gasResult?.files) return;
+    setFeedback(null);
     try {
       const normalizedFiles: PhotoItem[] = gasResult.files.map((file: any) => {
-        const sources = getOptimizedDriveSources(file.id || file.thumbnailUrl, file.fullUrl);
+        const sources = getOptimizedDriveSources(file.id || file.thumbnailUrl || file.fullUrl, file.fullUrl);
         return {
           id: file.id || 'photo-' + Math.random().toString(36).slice(2, 9),
           name: file.name || 'Untitled.jpg',
-          thumbnailUrl: sources.thumbnailUrl || file.thumbnailUrl,
+          thumbnailUrl: sources.thumbnailUrl || file.thumbnailUrl || file.fullUrl,
           fullUrl: sources.fullUrl || file.fullUrl || file.thumbnailUrl,
           size: file.size || '',
           selected: false,
@@ -182,16 +188,11 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
         };
       });
 
-      const updated = await uploadPhotoFiles(
-        session.id,
-        normalizedFiles.map((p) => ({ name: p.name, data: p.thumbnailUrl })),
-        true
-      );
+      const updated = await updateSessionPhotos(session.id, normalizedFiles, true);
       onPhotosUpdated(updated);
-      alert(`Berhasil memuat ${normalizedFiles.length} foto ke sesi!`);
       onClose();
     } catch (err: any) {
-      alert('Gagal memuat foto: ' + err.message);
+      setFeedback({ type: 'error', message: 'Gagal memuat foto dari Apps Script: ' + (err?.message || 'Terjadi kesalahan') });
     }
   };
 
@@ -199,20 +200,19 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
   const handleApplyPreset = async (presetId: string) => {
     const preset = PRESET_ALBUMS.find((p) => p.id === presetId);
     if (!preset) return;
+    setFeedback(null);
 
-    if (confirm(`Tambahkan ${preset.count} foto dari preset "${preset.name}" ke sesi ini?`)) {
-      try {
-        const updated = await uploadPhotoFiles(
-          session.id,
-          preset.photos.map((p) => ({ name: p.name, data: p.thumbnailUrl })),
-          true
-        );
-        onPhotosUpdated(updated);
-        alert(`Berhasil menambahkan ${preset.count} foto demo!`);
-        onClose();
-      } catch (err: any) {
-        alert('Gagal menambahkan preset: ' + err.message);
-      }
+    try {
+      const now = Date.now();
+      const presetPhotos: PhotoItem[] = preset.photos.map((p, idx) => ({
+        ...p,
+        id: `${preset.id}-${p.id}-${now}-${idx}`
+      }));
+      const updated = await updateSessionPhotos(session.id, presetPhotos, true);
+      onPhotosUpdated(updated);
+      onClose();
+    } catch (err: any) {
+      setFeedback({ type: 'error', message: 'Gagal menambahkan preset: ' + (err?.message || 'Terjadi kesalahan') });
     }
   };
 
@@ -297,6 +297,28 @@ export const UploadPhotosModal: React.FC<UploadPhotosModalProps> = ({
 
         {/* Tab Content Body */}
         <div className="p-5 overflow-y-auto space-y-4 flex-1">
+          {feedback && (
+            <div className={`p-3 rounded-xl border text-xs flex items-start gap-2 leading-relaxed ${
+              feedback.type === 'error'
+                ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+            }`}>
+              {feedback.type === 'error' ? (
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+              ) : (
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
+              )}
+              <span className="flex-1">{feedback.message}</span>
+              <button
+                type="button"
+                onClick={() => setFeedback(null)}
+                className="text-neutral-400 hover:text-white shrink-0"
+                aria-label="Tutup pesan"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           
           {/* TAB 1: DIRECT FILE UPLOAD */}
           {activeTab === 'upload' && (

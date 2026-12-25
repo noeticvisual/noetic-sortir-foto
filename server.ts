@@ -854,26 +854,47 @@ app.post('/api/sessions/:id/upload', (req, res) => {
       const filePath = safeResolveUploadPath(fileName);
       if (!filePath) return;
 
-      let base64Data = file.data || '';
-      if (base64Data.includes(';base64,')) {
-        base64Data = base64Data.split(';base64,').pop() || '';
-      }
+      const rawData = typeof file.data === 'string' ? file.data.trim() : '';
+      if (!rawData) return;
 
-      if (base64Data) {
-        fs.writeFileSync(filePath, Buffer.from(base64Data, 'base64'));
-        const publicUrl = `/api/uploads/${fileName}`;
-
+      // If caller passed a direct URL instead of base64 image data, store the URL directly rather than writing corrupted bytes
+      if (rawData.startsWith('http://') || rawData.startsWith('https://') || rawData.startsWith('/api/uploads/')) {
         newPhotos.push({
-          id: `upload-${now}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+          id: `url-${now}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
           name: file.name || safeName,
-          thumbnailUrl: publicUrl,
-          fullUrl: publicUrl,
+          thumbnailUrl: rawData,
+          fullUrl: rawData,
           size: file.size || '',
           selected: false,
           favorite: false,
           clientNote: ''
         });
+        return;
       }
+
+      if (!rawData.startsWith('data:image/') || !rawData.includes(';base64,')) {
+        return;
+      }
+
+      const base64Data = rawData.split(';base64,').pop() || '';
+      if (!base64Data) return;
+
+      const buffer = Buffer.from(base64Data, 'base64');
+      if (buffer.length < 64) return;
+
+      fs.writeFileSync(filePath, buffer);
+      const publicUrl = `/api/uploads/${fileName}`;
+
+      newPhotos.push({
+        id: `upload-${now}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+        name: file.name || safeName,
+        thumbnailUrl: publicUrl,
+        fullUrl: publicUrl,
+        size: file.size || '',
+        selected: false,
+        favorite: false,
+        clientNote: ''
+      });
     } catch (err) {
       console.error('Error saving uploaded file to disk:', err);
     }
@@ -937,9 +958,15 @@ app.post('/api/sessions/:id/import-links', (req, res) => {
   const newPhotos: PhotoItem[] = [];
   const now = Date.now();
 
+  let hasFolderLink = false;
   linkList.forEach((rawLink, idx) => {
     const link = rawLink.trim();
     if (!link) return;
+
+    if (link.includes('drive.google.com/drive/folders/')) {
+      hasFolderLink = true;
+      return;
+    }
 
     let driveId: string | null = null;
     const match1 = link.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
@@ -976,7 +1003,12 @@ app.post('/api/sessions/:id/import-links', (req, res) => {
   });
 
   if (newPhotos.length === 0) {
-    return res.status(400).json({ success: false, message: 'Tidak ada link foto valid yang dapat diimpor.' });
+    return res.status(400).json({
+      success: false,
+      message: hasFolderLink
+        ? 'Link yang Anda tempel adalah link FOLDER Google Drive. Gunakan tab "Apps Script" untuk menarik semua foto dalam folder, atau tempel link per-file foto.'
+        : 'Tidak ada link foto valid yang dapat diimpor.'
+    });
   }
 
   if (append) {
@@ -1259,7 +1291,8 @@ const MAX_CACHE_ITEMS = 300;
 
 app.get('/api/drive-image', async (req, res) => {
   const fileId = req.query.id as string;
-  const sz = (req.query.sz as string) || 'w500';
+  const rawSz = String(req.query.sz || 'w500');
+  const sz = /^w\d{2,4}$/.test(rawSz) ? rawSz : 'w500';
 
   if (!fileId || !/^[a-zA-Z0-9_-]{8,100}$/.test(fileId)) {
     return res.status(400).send('Invalid file ID');
@@ -1285,6 +1318,7 @@ app.get('/api/drive-image', async (req, res) => {
   for (const targetUrl of urlsToTry) {
     try {
       const response = await fetch(targetUrl, {
+        signal: AbortSignal.timeout(8000),
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
           'Accept': 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8'
